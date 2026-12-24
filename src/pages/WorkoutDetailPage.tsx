@@ -28,7 +28,7 @@ export function WorkoutDetailPage() {
         <ArrowLeft className="size-4" aria-hidden />
         Schede
       </Link>
-      <WorkoutView workout={workout} onRest={timerActions.startWith} />
+      <WorkoutView workout={workout} onRest={timerActions.startWith} tracking />
       <div className="mt-8 flex flex-wrap justify-center gap-2">
         <Link
           to={`/schede/${encodeURIComponent(workout.id)}/modifica`}

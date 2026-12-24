@@ -1,4 +1,5 @@
 import { Clock, Lightbulb, Repeat, Timer } from 'lucide-react'
+import { ExerciseLogger } from '../../progress/components/ExerciseLogger'
 import { ExerciseGuideButton } from './ExerciseGuide'
 import { useState } from 'react'
 import { MUSCLE_LABELS } from '../../../data/catalog'
@@ -9,8 +10,11 @@ import type { Workout } from '../schema'
 const formatRest = (s: number) => (s >= 60 ? `${Math.floor(s / 60)}′${s % 60 ? `${s % 60}″` : ''}` : `${s}″`)
 
 /** Visualizzazione di una scheda: solo testo renderizzato da React, nessun HTML grezzo. */
-/** onRest: se presente, il recupero di ogni esercizio diventa un tasto che avvia il timer */
-export function WorkoutView({ workout, onRest }: { workout: Workout; onRest?: (sec: number) => void }) {
+/**
+ * onRest: se presente, il recupero di ogni esercizio diventa un tasto che avvia il timer.
+ * tracking: mostra "Ultima volta" e la registrazione delle serie (solo schede salvate).
+ */
+export function WorkoutView({ workout, onRest, tracking = false }: { workout: Workout; onRest?: (sec: number) => void; tracking?: boolean }) {
   const [dayIdx, setDayIdx] = useState(0)
   const day = workout.days[Math.min(dayIdx, workout.days.length - 1)]
   const { params } = workout
@@ -93,6 +97,7 @@ export function WorkoutView({ workout, onRest }: { workout: Workout; onRest?: (s
                   <ExerciseGuideButton exercise={ex} />
                   {ex.note && <span className="w-full text-xs text-subtle">{ex.note}</span>}
                 </div>
+                {tracking && <ExerciseLogger exercise={ex} workoutId={workout.id} />}
               </div>
             </li>
           ))}

@@ -5,14 +5,26 @@ import { addEquipment, addGym, activeGym, createInitialState, removeActiveGym, r
 import { KNOWN_EQUIPMENT_IDS } from '../gym/gymStore'
 import { generateWorkout } from '../workout/generator'
 import { DEFAULT_PARAMS, type Workout } from '../workout/schema'
-import { createSyncEngine, type RemoteAdapter, type SyncMeta, type SyncStatus } from './engine'
-import { diffGyms, mergeFirstLogin, rowsToGyms, rowsToWorkouts } from './merge'
+import { uuid } from '../../lib/id'
+import { sortLogs, type ExerciseLog } from '../progress/logs'
+import { createSyncEngine, parseSyncMeta, type RemoteAdapter, type SyncMeta, type SyncStatus } from './engine'
+import { diffGyms, logToRow, mergeFirstLogin, rowsToGyms, rowsToLogs, rowsToWorkouts } from './merge'
+
+const logOf = (exerciseId: string, at: number, extra: Partial<ExerciseLog> = {}): ExerciseLog => ({
+  id: uuid(),
+  exerciseId,
+  exerciseName: 'Esercizio',
+  performedAt: at,
+  reps: 10,
+  ...extra,
+})
+const tick = () => new Promise((r) => setTimeout(r, 5))
 
 // ---------------------------------------------------------------------------
 // Server finto in memoria (un solo utente), stessa semantica dell'adapter Supabase
 // ---------------------------------------------------------------------------
 function fakeServer() {
-  const db = { gyms: new Map<string, Gym>(), workouts: new Map<string, Workout>() }
+  const db = { gyms: new Map<string, Gym>(), workouts: new Map<string, Workout>(), logs: new Map<string, ExerciseLog>() }
   let offline = false
   const guard = () => {
     if (offline) throw new Error('offline')
@@ -23,6 +35,7 @@ function fakeServer() {
       return {
         gyms: [...db.gyms.values()].map((g) => structuredClone(g)),
         workouts: [...db.workouts.values()].sort((a, b) => b.createdAt - a.createdAt),
+        logs: sortLogs([...db.logs.values()]),
       }
     },
     async applyGymOps(ops) {
@@ -44,9 +57,22 @@ function fakeServer() {
         }
       }
     },
+    // come l'adapter reale: l'inserimento ignora gli id già presenti
     async upsertWorkouts(ws) {
       guard()
+      ws.forEach((w) => db.workouts.has(w.id) || db.workouts.set(w.id, w))
+    },
+    async updateWorkouts(ws) {
+      guard()
       ws.forEach((w) => db.workouts.set(w.id, w))
+    },
+    async insertLogs(ls) {
+      guard()
+      ls.forEach((l) => db.logs.has(l.id) || db.logs.set(l.id, l))
+    },
+    async deleteLogs(ids) {
+      guard()
+      ids.forEach((id) => db.logs.delete(id))
     },
     async deleteWorkouts(ids) {
       guard()
@@ -56,13 +82,19 @@ function fakeServer() {
   return { db, remote, setOffline: (v: boolean) => (offline = v) }
 }
 
-function device(remote: RemoteAdapter, initial: GymState = createInitialState(), initialWorkouts: Workout[] = []) {
+function device(
+  remote: RemoteAdapter,
+  initial: GymState = createInitialState(),
+  initialWorkouts: Workout[] = [],
+  initialLogs: ExerciseLog[] = [],
+) {
   const gyms = createStore(initial)
   const workouts = createStore(initialWorkouts)
+  const logs = createStore<ExerciseLog[]>(initialLogs)
   const meta = createStore<SyncMeta | null>(null)
   const status = createStore<SyncStatus>({ state: 'idle' })
-  const engine = createSyncEngine({ gyms, workouts, meta, status, remote, debounceMs: 0 })
-  return { gyms, workouts, meta, status, engine }
+  const engine = createSyncEngine({ gyms, workouts, logs, meta, status, remote, debounceMs: 0 })
+  return { gyms, workouts, logs, meta, status, engine }
 }
 
 const workoutFor = (state: GymState, seed = 1): Workout => {
@@ -232,5 +264,65 @@ describe('motore di sync', () => {
     expect(d.meta.get()).toBeNull()
     // e il server li conserva
     expect([...server.db.gyms.values()][0].equipmentIds).toEqual(['generic-pesi-liberi-manubri'])
+  })
+
+  it('le serie registrate da ospite arrivano sul server al login, e si sincronizzano tra dispositivi', async () => {
+    const server = fakeServer()
+    const guestLog = logOf('x:trazioni', Date.UTC(2026, 11, 20), { reps: 8 })
+    const phone = device(server.remote, createInitialState(), [], [guestLog])
+    await phone.engine.start(UID)
+    expect(server.db.logs.has(guestLog.id)).toBe(true)
+
+    const laptop = device(server.remote)
+    await laptop.engine.start(UID)
+    expect(laptop.logs.get().map((l) => l.id)).toEqual([guestLog.id])
+
+    // nuova serie sul laptop → server → telefono
+    const l2 = logOf('m:generic-macchine-chest-press', Date.UTC(2026, 11, 22), { weightKg: 50 })
+    laptop.logs.update((ls) => sortLogs([l2, ...ls]))
+    await tick()
+    await laptop.engine.flush()
+    await phone.engine.refresh(0)
+    expect(phone.logs.get().map((l) => l.id)).toEqual([l2.id, guestLog.id])
+
+    // eliminata sul telefono → sparisce dal server e dal laptop, senza resuscitare
+    phone.engine.deleteLog(guestLog.id)
+    await tick()
+    await phone.engine.flush()
+    expect(server.db.logs.has(guestLog.id)).toBe(false)
+    await laptop.engine.refresh(0)
+    expect(laptop.logs.get().map((l) => l.id)).toEqual([l2.id])
+    expect(server.db.logs.size).toBe(1)
+  })
+
+  it('una scheda modificata dopo il salvataggio viene aggiornata sul server (non persa al pull)', async () => {
+    const server = fakeServer()
+    const d = device(server.remote)
+    const w = workoutFor(d.gyms.get())
+    d.workouts.set([w])
+    await d.engine.start(UID)
+    expect(server.db.workouts.get(w.id)?.title).toBe(w.title)
+
+    d.workouts.update((list) => list.map((x) => (x.id === w.id ? { ...x, title: 'Rinominata', updatedAt: w.createdAt + 1000 } : x)))
+    await tick()
+    await d.engine.flush()
+    expect(server.db.workouts.get(w.id)?.title).toBe('Rinominata')
+    await d.engine.refresh(0)
+    expect(d.workouts.get()[0].title).toBe('Rinominata')
+  })
+
+  it('metadati di sync salvati da versioni precedenti restano leggibili', () => {
+    const old = parseSyncMeta({ uid: UID, gyms: null, workoutIds: ['a'], pendingDeletes: [] })
+    expect(old).toMatchObject({ workoutIds: ['a'], logIds: [], pendingLogDeletes: [], workoutVersions: {} })
+  })
+
+  it('righe remote dei log: validate, numeric come stringa accettato, riga invalida scartata', () => {
+    const ok = logOf('m:generic-macchine-leg-press-45', Date.UTC(2026, 11, 1), { weightKg: 62.5, note: 'facile' })
+    const rows = [
+      { ...logToRow(ok), weight_kg: '62.50' },
+      { ...logToRow(logOf('x:plank', Date.UTC(2026, 11, 2))), note: '<script>' },
+      { ...logToRow(logOf('x:plank', Date.UTC(2026, 11, 3))), exercise_id: 'DROP TABLE' },
+    ]
+    expect(rowsToLogs(rows)).toEqual([ok])
   })
 })

@@ -162,7 +162,7 @@ export function extractJson(text: string): unknown {
 
 const MUSCLE_IT: Record<string, string> = {
   chest: 'Petto', back: 'Dorso', shoulders: 'Spalle', traps: 'Trapezi', biceps: 'Bicipiti', triceps: 'Tricipiti',
-  forearms: 'Avambracci', abs: 'Addome', lower_back: 'Lombari', glutes: 'Glutei', quads: 'Quadricipiti',
+  forearms: 'Avambracci', abs: 'Addome / Core', lower_back: 'Lombari', glutes: 'Glutei', quads: 'Quadricipiti',
   hamstrings: 'Femorali', adductors: 'Adduttori', abductors: 'Abduttori', calves: 'Polpacci', full_body: 'Total body',
 }
 export const muscleLabel = (m: string) => MUSCLE_IT[m] ?? m

@@ -138,7 +138,43 @@ export const LIBRARY_GUIDES: Record<string, string> = {
     'Di lato al cavo, maniglia al petto. Distendi le braccia in avanti resistendo alla rotazione del busto; tieni un attimo e torna.',
   'dead-bug':
     'Supino, braccia e ginocchia in alto. Distendi braccio e gamba opposti tenendo la zona lombare a contatto col pavimento.',
+  'crunch-inverso':
+    'Supino, ginocchia piegate a 90°. Porta le ginocchia verso il petto staccando il bacino da terra con l’addome, senza slancio.',
+  'side-plank':
+    'Su un fianco, gomito sotto la spalla. Solleva il bacino fino ad avere il corpo in linea e tienilo su; poi cambia lato.',
+  'leg-raise-terra':
+    'Supino, mani sotto i glutei. Alza le gambe tese fino alla verticale e scendi lento senza far staccare la zona lombare.',
+  'bicycle-crunch':
+    'Supino, mani dietro la testa. Porta il gomito verso il ginocchio opposto mentre l’altra gamba si distende; alterna con calma.',
+  'russian-twist':
+    'Seduto, busto inclinato indietro e schiena dritta. Ruota il busto da un lato all’altro, piedi a terra o sollevati per più difficoltà.',
+  'hollow-body-hold':
+    'Supino, braccia oltre la testa e gambe tese sollevate. Schiaccia la zona lombare a terra e mantieni la posizione a “banana”.',
+  'mountain-climber':
+    'In posizione di piegamento, mani sotto le spalle. Porta alternativamente le ginocchia al petto mantenendo il bacino basso.',
+  'v-up':
+    'Supino, braccia oltre la testa. Solleva insieme busto e gambe tese cercando di toccare i piedi; scendi controllato.',
+  'hanging-knee-raise':
+    'Appeso alla sbarra, spalle attive. Porta le ginocchia al petto arrotolando il bacino, senza dondolare; scendi lento.',
+  'knee-raise-captain':
+    'Schiena appoggiata allo schienale, avambracci sui supporti. Porta le ginocchia (o le gambe tese) verso il petto e scendi controllato.',
+  'ab-wheel':
+    'In ginocchio, ruota sotto le spalle. Rotola in avanti con addome e glutei contratti, senza inarcare la schiena; torna indietro tirando con l’addome.',
+  'sit-up-panca-declinata':
+    'Piedi bloccati sotto i rulli. Arrotola il busto verso le ginocchia e scendi lentamente vertebra per vertebra.',
+  'woodchopper-cavo':
+    'Di lato al cavo alto, braccia tese. Tira la maniglia in diagonale verso il fianco opposto ruotando il busto; braccia quasi ferme.',
+  'side-bend-manubrio':
+    'In piedi, manubrio in una mano. Inclinati di lato e risali contraendo il fianco opposto, senza ruotare il busto.',
 }
+
+/** Macchine con un movimento particolare, riconosciute dal nome (prima dello schema motorio). */
+const MACHINE_GUIDES: [RegExp, string][] = [
+  [/rotary|torso/, 'Seduto con le gambe bloccate e il petto contro il cuscino. Ruota il busto con gli obliqui, in modo lento, e torna al centro senza slancio.'],
+  [/captain|sedia romana/, 'Schiena appoggiata allo schienale, avambracci sui supporti. Porta le ginocchia verso il petto senza dondolare e scendi lento.'],
+  [/panca addominali/, 'Piedi bloccati sotto i rulli. Arrotola il busto verso le ginocchia e scendi lentamente, senza tirare la testa con le mani.'],
+  [/ab wheel|ruota per addominali/, 'In ginocchio, ruota sotto le spalle. Rotola in avanti con addome contratto, senza inarcare la schiena.'],
+]
 
 /** Indicazioni generiche per gli esercizi alle macchine, in base allo schema motorio. */
 export const PATTERN_GUIDES: Record<Pattern, string> = {
@@ -179,11 +215,13 @@ export const PATTERN_GUIDES: Record<Pattern, string> = {
 export const DEFAULT_GUIDE =
   'Esegui il movimento lentamente e in modo controllato, con un carico che ti permetta di mantenere una buona tecnica in ogni ripetizione.'
 
-export function exerciseGuide(exerciseId: string, patterns: readonly Pattern[] = []): string {
+export function exerciseGuide(exerciseId: string, patterns: readonly Pattern[] = [], machineName?: string): string {
   if (exerciseId.startsWith('x:')) {
     const g = LIBRARY_GUIDES[exerciseId.slice(2)]
     if (g) return g
   }
+  const name = machineName?.toLowerCase()
+  if (name) for (const [re, g] of MACHINE_GUIDES) if (re.test(name)) return g
   for (const p of patterns) if (PATTERN_GUIDES[p]) return PATTERN_GUIDES[p]
   return DEFAULT_GUIDE
 }

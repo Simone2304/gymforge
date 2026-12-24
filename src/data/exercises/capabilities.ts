@@ -39,4 +39,7 @@ export const EQUIPMENT_CAPABILITIES: Readonly<Record<string, readonly Capability
   'generic-corpo-libero-cinghie-sospensione': ['suspension'],
   'generic-funzionale-elastici': ['bands'],
   'generic-funzionale-plyo-box': ['box'],
+  'generic-funzionale-ruota-addominali': ['ab_wheel'],
+  'generic-corpo-libero-captains-chair': ['captains_chair'],
+  'generic-panche-e-rack-panca-addominali': ['ab_bench'],
 }

@@ -98,6 +98,8 @@ export const WorkoutSchema = z.object({
   days: z.array(WorkoutDaySchema).min(1).max(6),
   tips: z.array(text(200)).max(5),
   source: z.enum(['local', 'ai', 'manual']),
+  /** Ultima modifica (schede modificate dopo la creazione): serve alla sincronizzazione */
+  updatedAt: z.number().int().min(0).optional(),
   /** Nota libera (schede manuali): a capo ammessi */
   notes: multilineText(500).optional(),
 }).refine((w) => w.source === 'manual' || w.params !== undefined, { message: 'Parametri mancanti', path: ['params'] })

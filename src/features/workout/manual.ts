@@ -108,6 +108,7 @@ export function buildManualWorkout(
     days: workoutDays,
     tips: existing?.tips ?? [],
     source: existing?.source ?? 'manual',
+    ...(existing ? { updatedAt: Math.max(now, existing.createdAt) } : {}),
     ...(notes ? { notes } : {}),
   }
   const parsed = WorkoutSchema.safeParse(candidate)

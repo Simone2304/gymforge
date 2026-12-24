@@ -1,5 +1,6 @@
 import { isUuid, uuid } from '../../lib/id'
 import { MAX_GYMS, cleanName, parseGymState, type Gym, type GymState } from '../gym/gymState'
+import { ExerciseLogSchema, MAX_LOGS, sortLogs, type ExerciseLog } from '../progress/logs'
 import { WorkoutSchema, type Workout } from '../workout/schema'
 import { MAX_SAVED_WORKOUTS } from '../workout/workoutState'
 
@@ -38,6 +39,53 @@ export function rowsToGyms(gyms: GymRow[], equipment: EquipmentRow[], knownIds: 
   )
   return state.gyms
 }
+
+export interface LogRow {
+  id: string
+  exercise_id: string
+  exercise_name: string
+  workout_id: string | null
+  performed_at: string
+  weight_kg: number | string | null
+  reps: number | null
+  duration_sec: number | null
+  note: string | null
+}
+
+export function rowsToLogs(rows: LogRow[]): ExerciseLog[] {
+  const out: ExerciseLog[] = []
+  for (const r of rows.slice(0, MAX_LOGS)) {
+    const p = ExerciseLogSchema.safeParse({
+      id: r.id,
+      exerciseId: r.exercise_id,
+      exerciseName: r.exercise_name,
+      workoutId: r.workout_id ?? undefined,
+      performedAt: Date.parse(r.performed_at),
+      // PostgREST può restituire numeric come stringa
+      weightKg: r.weight_kg === null ? undefined : Number(r.weight_kg),
+      reps: r.reps ?? undefined,
+      seconds: r.duration_sec ?? undefined,
+      note: r.note ?? undefined,
+    })
+    if (p.success) out.push(p.data)
+  }
+  return sortLogs(out)
+}
+
+export const logToRow = (l: ExerciseLog) => ({
+  id: l.id,
+  exercise_id: l.exerciseId,
+  exercise_name: l.exerciseName,
+  workout_id: l.workoutId ?? null,
+  performed_at: new Date(l.performedAt).toISOString(),
+  weight_kg: l.weightKg ?? null,
+  reps: l.reps ?? null,
+  duration_sec: l.seconds ?? null,
+  note: l.note ?? null,
+})
+
+/** Versione di una scheda: cambia quando viene modificata. */
+export const workoutVersion = (w: Workout) => w.updatedAt ?? w.createdAt
 
 export function rowsToWorkouts(rows: WorkoutRow[]): Workout[] {
   return rows

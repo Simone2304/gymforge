@@ -30,14 +30,20 @@ function ExerciseGuideDialog({ exercise, onClose }: { exercise: WorkoutExercise;
   useEffect(() => {
     const d = ref.current
     if (!d) return
-    d.showModal() // focus trap ed Esc gestiti dal browser
-    return () => d.close()
+    if (d && !d.open) d.showModal() // focus trap gestito dal browser
+    return () => {
+      if (d?.open) d.close()
+    }
   }, [])
 
   return (
     <dialog
       ref={ref}
-      onClose={onClose}
+      // Esc: chiusura gestita da noi (l'evento "close" arriva anche dalla pulizia dell'effetto)
+      onCancel={(e) => {
+        e.preventDefault()
+        onClose()
+      }}
       onClick={(e) => e.target === ref.current && onClose()} // clic sullo sfondo
       aria-labelledby="guide-title"
       className="m-0 mt-auto w-full max-w-none rounded-t-[var(--radius-card)] border border-line bg-raised p-0 text-fg shadow-2xl backdrop:bg-black/60 md:m-auto md:max-w-md md:rounded-[var(--radius-card)]"

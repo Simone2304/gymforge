@@ -9,7 +9,7 @@ export function BottomNav() {
       aria-label="Principale"
       className="fixed inset-x-0 bottom-0 z-30 border-t border-line/60 bg-canvas/85 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl md:hidden"
     >
-      <ul className="mx-auto grid max-w-md grid-cols-5">
+      <ul className="mx-auto grid max-w-md grid-cols-6">
         {NAV_ITEMS.map(({ to, label, icon: Icon }) => (
           <li key={to}>
             <NavLink
@@ -17,7 +17,7 @@ export function BottomNav() {
               end={to === '/'}
               className={({ isActive }) =>
                 cn(
-                  'flex h-16 flex-col items-center justify-center gap-1 text-[11px] transition-colors',
+                  'flex h-16 flex-col items-center justify-center gap-1 text-[10.5px] transition-colors',
                   isActive ? 'text-sage' : 'text-subtle hover:text-muted',
                 )
               }

@@ -80,6 +80,20 @@ export const LIBRARY_MEDIA: Record<string, string> = {
   crunch: 'Crunches',
   'leg-raise-sbarra': 'Hanging_Leg_Raise',
   'crunch-cavo': 'Cable_Crunch',
+  'crunch-inverso': 'Reverse_Crunch',
+  'side-plank': 'Side_Bridge',
+  'leg-raise-terra': 'Flat_Bench_Lying_Leg_Raise',
+  'bicycle-crunch': 'Air_Bike',
+  'russian-twist': 'Russian_Twist',
+  'hollow-body-hold': 'Dead_Bug', // nessuna foto dedicata: posizione supina più simile
+  'mountain-climber': 'Mountain_Climbers',
+  'v-up': 'Jackknife_Sit-Up',
+  'hanging-knee-raise': 'Hanging_Leg_Raise',
+  'knee-raise-captain': 'Knee_Hip_Raise_On_Parallel_Bars',
+  'ab-wheel': 'Ab_Roller',
+  'sit-up-panca-declinata': 'Decline_Crunch',
+  'woodchopper-cavo': 'Standing_Cable_Wood_Chop',
+  'side-bend-manubrio': 'Dumbbell_Side_Bend',
   'pallof-press': 'Pallof_Press',
   'dead-bug': 'Dead_Bug',
 }
@@ -89,6 +103,11 @@ export const LIBRARY_MEDIA: Record<string, string> = {
  * Vale sia per la foto nel catalogo sia per gli esercizi "m:<id>" nelle schede.
  */
 export const MACHINE_MEDIA_RULES: [RegExp, string][] = [
+  // addome (prima di tutto: nomi composti come "panca addominali declinata")
+  [/panca addominali/, 'Decline_Crunch'],
+  [/captain|sedia romana/, 'Knee_Hip_Raise_On_Parallel_Bars'],
+  [/ab wheel|ruota per addominali/, 'Ab_Roller'],
+  [/rotary|torso/, 'Seated_Barbell_Twist'], // nessuna foto della macchina: rotazione del busto da seduti
   // panche (prima delle macchine: "Panca Flat/Incline/Decline" non è una chest press inclinata)
   [/panca scott/, 'Preacher_Curl'],
   [/panca regolabile|flat\/incline/, 'Incline_Dumbbell_Press'],

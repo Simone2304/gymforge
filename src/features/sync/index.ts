@@ -1,6 +1,7 @@
 import { createPersistentStore, createStore } from '../../lib/persistentStore'
 import { getSupabase } from '../../lib/supabase'
 import { gymStore } from '../gym/gymStore'
+import { logsStore } from '../progress/logStore'
 import { workoutsStore } from '../workout/workoutStore'
 import { createSyncEngine, parseSyncMeta, type SyncStatus } from './engine'
 import { supabaseRemote } from './supabaseRemote'
@@ -11,6 +12,7 @@ const syncMetaStore = createPersistentStore('sync-meta', parseSyncMeta)
 export const syncEngine = createSyncEngine({
   gyms: gymStore,
   workouts: workoutsStore,
+  logs: logsStore,
   meta: syncMetaStore,
   status: syncStatusStore,
   remote: supabaseRemote(async () => {

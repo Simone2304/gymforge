@@ -17,7 +17,7 @@ if (key.startsWith('sb_secret_')) {
   process.exit(2)
 }
 
-const TABLES = ['profiles', 'gyms', 'gym_equipment', 'workouts', 'ai_requests']
+const TABLES = ['profiles', 'gyms', 'gym_equipment', 'workouts', 'ai_requests', 'exercise_logs']
 const headers = { apikey: key, Authorization: `Bearer ${key}`, 'Content-Type': 'application/json', Prefer: 'return=representation' }
 const DENIED = new Set(['42501']) // permission denied
 let failures = 0

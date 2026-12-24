@@ -78,12 +78,15 @@ nella funzione: la service role serve solo a chiamare `consume_ai_quota` e non e
 
 ## 4. Modello di sicurezza
 
-- RLS **abilitato e forzato** su `profiles`, `gyms`, `gym_equipment`, `workouts`: ogni policy è
+- RLS **abilitato e forzato** su `profiles`, `gyms`, `gym_equipment`, `workouts`, `exercise_logs`: ogni policy è
   `auth.uid() = user_id`, solo per il ruolo `authenticated`.
 - Il ruolo `anon` non ha alcun privilegio sulle tabelle, nemmeno in lettura.
 - `user_id` è impostato dal DB (`default auth.uid()`), il client non lo invia mai.
 - FK composta `(gym_id, user_id)`: non si possono agganciare attrezzi o schede alla palestra di un altro.
-- Limiti anti-abuso: 10 palestre e 200 schede per utente, 400 attrezzi per palestra, scheda ≤ 64 KB.
+- `exercise_logs` (progressi, una riga per serie): solo `select`, `insert`, `delete` sulle proprie righe;
+  nessun `update` (né privilegio né policy). Vincoli su id esercizio, testi (niente `<>`/caratteri di controllo),
+  carico 0–1000 kg, rep 1–1000, secondi 1–3600, data non futura.
+- Limiti anti-abuso: 10 palestre e 200 schede per utente, 400 attrezzi per palestra, 5000 serie registrate per utente, scheda ≤ 64 KB.
 - Le funzioni trigger non sono invocabili via API; `handle_new_user` è `SECURITY DEFINER` con `search_path` vuoto.
 
 ## Test

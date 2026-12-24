@@ -27,7 +27,7 @@ export function exerciseInfo(ex: { exerciseId: string; name: string; equipmentId
   return {
     images: mediaId ? mediaImages(mediaId) : null,
     credit: MEDIA_CREDIT,
-    guide: exerciseGuide(ex.exerciseId, patterns),
+    guide: exerciseGuide(ex.exerciseId, patterns, machine?.name),
     youtubeUrl: youtubeSearchUrl(searchName),
     machineLabel,
   }

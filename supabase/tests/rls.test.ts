@@ -7,7 +7,8 @@ const GYM_A = '10000000-0000-4000-8000-00000000000a'
 const GYM_B = '10000000-0000-4000-8000-00000000000b'
 const WORKOUT_A = '20000000-0000-4000-8000-00000000000a'
 
-const TABLES = ['profiles', 'gyms', 'gym_equipment', 'workouts'] as const
+const TABLES = ['profiles', 'gyms', 'gym_equipment', 'workouts', 'exercise_logs'] as const
+const LOG_A = '30000000-0000-4000-8000-00000000000a'
 
 let db: TestDb
 
@@ -197,3 +198,67 @@ describe('vincoli e limiti', () => {
     for (const t of TABLES) expect(await count(`select 1 from public.${t} where user_id = $1`, [A]), t).toBe(0)
   })
 })
+
+describe('exercise_logs (progressi)', () => {
+  // utente dedicato: un test precedente elimina A per verificare la cascata
+  const E = '00000000-0000-4000-8000-00000000000e'
+  beforeAll(async () => {
+    await createUser(db, E)
+    await asUser(db, E, () =>
+      db.query(
+        `insert into public.exercise_logs (id, exercise_id, exercise_name, performed_at, weight_kg, reps)
+         values ($1, 'm:generic-macchine-chest-press', 'Chest press', now(), 60, 10)`,
+        [LOG_A],
+      ),
+    )
+  })
+
+  it('il proprietario legge le proprie serie; B non le vede, non le elimina, non le modifica', async () => {
+    await asUser(db, E, async () => expect(await count(`select 1 from public.exercise_logs where id = $1`, [LOG_A])).toBe(1))
+    await asUser(db, B, async () => {
+      expect(await count(`select 1 from public.exercise_logs where id = $1`, [LOG_A])).toBe(0)
+      expect(await affected(`delete from public.exercise_logs where id = $1`, [LOG_A])).toBe(0)
+      await expect(db.query(`update public.exercise_logs set reps = 1 where id = $1`, [LOG_A])).rejects.toThrow(/permission denied/)
+      await expect(
+        db.query(`insert into public.exercise_logs (user_id, exercise_id, exercise_name, performed_at, reps) values ($1, 'x:plank', 'Plank', now(), 1)`, [E]),
+      ).rejects.toThrow(/row-level security/)
+    })
+    expect(await count(`select 1 from public.exercise_logs where id = $1`, [LOG_A])).toBe(1)
+  })
+
+  it('nemmeno il proprietario può modificare una serie (solo inserire ed eliminare)', async () => {
+    await asUser(db, E, async () => {
+      await expect(db.query(`update public.exercise_logs set reps = 99 where id = $1`, [LOG_A])).rejects.toThrow(/permission denied/)
+    })
+  })
+
+  it('anon non può leggere né scrivere', async () => {
+    await expect(
+      asAnon(db, () => db.query(`insert into public.exercise_logs (exercise_id, exercise_name, performed_at, reps) values ('x:plank', 'P', now(), 1)`)),
+    ).rejects.toThrow(/permission denied/)
+  })
+
+  it('i vincoli rifiutano dati non validi', async () => {
+    await asUser(db, B, async () => {
+      const bad = [
+        `('DROP', 'x', now(), null, 10, null, null)`,
+        `('x:plank', '<b>x</b>', now(), null, 10, null, null)`,
+        `('x:plank', 'Plank', now(), 2000, 10, null, null)`,
+        `('x:plank', 'Plank', now(), null, null, null, null)`,
+        `('x:plank', 'Plank', now() + interval '3 days', null, 10, null, null)`,
+        `('x:plank', 'Plank', now(), null, 10, null, '<script>')`,
+        `('x:plank', 'Plank', now(), null, 0, null, null)`,
+      ]
+      for (const v of bad) {
+        await expect(
+          db.query(`insert into public.exercise_logs (exercise_id, exercise_name, performed_at, weight_kg, reps, duration_sec, note) values ${v}`),
+          v,
+        ).rejects.toThrow(/check/)
+      }
+      await db.query(
+        `insert into public.exercise_logs (exercise_id, exercise_name, performed_at, duration_sec, note) values ('x:plank', 'Plank', now(), 45, 'ok')`,
+      )
+    })
+  })
+})
+

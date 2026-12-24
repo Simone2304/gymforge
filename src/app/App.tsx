@@ -4,6 +4,7 @@ import { AccountPage } from '../pages/AccountPage'
 import { GeneratorPage } from '../pages/GeneratorPage'
 import { HomePage } from '../pages/HomePage'
 import { ManualBuilderPage } from '../pages/ManualBuilderPage'
+import { ProgressPage } from '../pages/ProgressPage'
 import { MyGymPage } from '../pages/MyGymPage'
 import { NotFoundPage } from '../pages/NotFoundPage'
 import { WorkoutDetailPage } from '../pages/WorkoutDetailPage'
@@ -25,6 +26,7 @@ export function App() {
           <Route path="schede/nuova" element={<ManualBuilderPage />} />
           <Route path="schede/:id" element={<WorkoutDetailPage />} />
           <Route path="schede/:id/modifica" element={<ManualBuilderPage />} />
+          <Route path="progressi" element={<ProgressPage />} />
           <Route path="account" element={<AccountPage />} />
           <Route path="*" element={<NotFoundPage />} />
         </Route>

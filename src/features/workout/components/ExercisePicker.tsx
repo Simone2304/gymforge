@@ -26,8 +26,10 @@ export function ExercisePicker({
 
   useEffect(() => {
     const d = ref.current
-    d?.showModal()
-    return () => d?.close()
+    if (d && !d.open) d.showModal()
+    return () => {
+      if (d?.open) d.close()
+    }
   }, [])
 
   const pool = useMemo(() => pickerPool(scope, gymEquipmentIds), [scope, gymEquipmentIds])
@@ -43,7 +45,11 @@ export function ExercisePicker({
   return (
     <dialog
       ref={ref}
-      onClose={onClose}
+      // Esc: chiusura gestita da noi (l'evento "close" arriva anche dalla pulizia dell'effetto)
+      onCancel={(e) => {
+        e.preventDefault()
+        onClose()
+      }}
       onClick={(e) => e.target === ref.current && onClose()}
       aria-labelledby="picker-title"
       className="m-0 mt-auto h-[88dvh] w-full max-w-none rounded-t-[var(--radius-card)] border border-line bg-raised p-0 text-fg shadow-2xl backdrop:bg-black/60 md:m-auto md:h-[min(40rem,85dvh)] md:max-w-lg md:rounded-[var(--radius-card)]"

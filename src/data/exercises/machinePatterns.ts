@@ -25,7 +25,7 @@ const RULES: [RegExp, Pattern[]][] = [
   [/\brow\b/, ['horizontal_pull']],
   [/triceps|arm extension/, ['elbow_ext']],
   [/curl|biceps/, ['elbow_flex']],
-  [/abdominal|crunch/, ['core']],
+  [/abdominal|crunch|rotary|torso/, ['core']],
 ]
 
 export function machinePatterns(machine: Pick<Machine, 'name'>): Pattern[] {

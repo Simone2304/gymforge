@@ -1,4 +1,5 @@
 import { createPersistentStore, createStore } from '../../lib/persistentStore'
+import { playChime, unlockAudio, unlockOnFirstGesture } from './chime'
 import * as T from './timerLogic'
 
 /** Stato del timer (in memoria: continua anche cambiando pagina). */
@@ -15,7 +16,6 @@ timerStore.set(T.initialTimer(timerPrefs.get().duration))
 
 let endTimeout: ReturnType<typeof setTimeout> | undefined
 let doneTimeout: ReturnType<typeof setTimeout> | undefined
-let audio: AudioContext | null = null
 
 function apply(fn: (s: T.TimerState, now: number) => T.TimerState) {
   const prev = timerStore.get()
@@ -39,35 +39,10 @@ function schedule(prev: T.TimerState, next: T.TimerState) {
   }
 }
 
-/** Avviso discreto: vibrazione (se supportata) + due note morbide, a volume basso. */
+/** Fine recupero: vibrazione (se supportata) + tre note morbide, se l'audio è attivo. */
 function notifyDone() {
-  navigator.vibrate?.([180, 90, 180])
-  if (!timerPrefs.get().sound || !audio) return
-  const t0 = audio.currentTime
-  for (const [i, freq] of [660, 880].entries()) {
-    const osc = audio.createOscillator()
-    const gain = audio.createGain()
-    osc.type = 'sine'
-    osc.frequency.value = freq
-    const at = t0 + i * 0.22
-    gain.gain.setValueAtTime(0, at)
-    gain.gain.linearRampToValueAtTime(0.12, at + 0.02)
-    gain.gain.exponentialRampToValueAtTime(0.0001, at + 0.5)
-    osc.connect(gain).connect(audio.destination)
-    osc.start(at)
-    osc.stop(at + 0.55)
-  }
-}
-
-/** L'audio va sbloccato durante un gesto dell'utente (politica autoplay dei browser). */
-function unlockAudio() {
-  if (!timerPrefs.get().sound) return
-  try {
-    audio ??= new AudioContext()
-    if (audio.state === 'suspended') void audio.resume()
-  } catch {
-    audio = null
-  }
+  navigator.vibrate?.([200, 100, 200, 100, 300])
+  if (timerPrefs.get().sound) playChime()
 }
 
 export const timerActions = {
@@ -93,10 +68,13 @@ export const timerActions = {
   toggleSound() {
     timerPrefs.update((p) => ({ ...p, sound: !p.sound }))
     unlockAudio()
+    // Anteprima: chi attiva il suono sente subito com'è
+    if (timerPrefs.get().sound) playChime()
   },
 }
 
 // Tornando sulla tab: il setTimeout potrebbe essere stato rallentato dal browser
 if (typeof document !== 'undefined') {
+  unlockOnFirstGesture()
   document.addEventListener('visibilitychange', () => document.visibilityState === 'visible' && apply(T.tick))
 }

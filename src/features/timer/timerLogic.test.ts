@@ -57,3 +57,13 @@ describe('timer di recupero', () => {
     expect(formatClock(0)).toBe('0:00')
   })
 })
+
+describe('segnale di fine recupero', () => {
+  it('tre note ascendenti, brevi e a volume basso', async () => {
+    const { CHIME } = await import('./chime')
+    expect(CHIME).toHaveLength(3)
+    expect(CHIME.map((n) => n.freq)).toEqual([...CHIME.map((n) => n.freq)].sort((a, b) => a - b))
+    for (const n of CHIME) expect(n.gain).toBeLessThanOrEqual(0.2)
+    expect(Math.max(...CHIME.map((n) => n.at + n.dur))).toBeLessThan(1.5)
+  })
+})

@@ -61,6 +61,9 @@ export type Capability =
   | 'suspension'
   | 'bands'
   | 'box'
+  | 'captains_chair'
+  | 'ab_bench'
+  | 'ab_wheel'
 
 export type ExerciseKind = 'machine' | 'free' | 'cable' | 'bodyweight'
 

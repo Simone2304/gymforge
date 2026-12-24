@@ -17,6 +17,7 @@ export const generic = [
     ['multipower', 'Multipower (Smith machine)', ['chest', 'quads', 'shoulders'], ['glutes', 'triceps']],
     ['hyperextension', 'Hyperextension 45°', ['lower_back', 'glutes'], ['hamstrings']],
     ['landmine', 'Landmine', ['full_body']],
+    ['panca-addominali', 'Panca addominali declinata', ['abs']],
   ]),
   ...defineLine('generic', 'Cavi', 'cable', [
     ['cavi-crossover', 'Cavi crossover', ['chest', 'shoulders', 'triceps', 'biceps']],
@@ -31,6 +32,8 @@ export const generic = [
     ['leg-curl', 'Leg curl', ['hamstrings']],
     ['abductor-adductor', 'Abductor / Adductor', ['abductors', 'adductors'], ['glutes']],
     ['calf-machine', 'Calf machine', ['calves']],
+    ['abdominal-crunch', 'Abdominal crunch (macchina addominali)', ['abs']],
+    ['rotary-torso', 'Rotary torso', ['abs']],
   ]),
   ...defineLine('generic', 'Macchine', 'plate_loaded', [
     ['leg-press-45', 'Leg press 45°', ['quads', 'glutes'], ['hamstrings']],
@@ -41,9 +44,11 @@ export const generic = [
     ['sbarra-trazioni', 'Sbarra per trazioni', ['back'], ['biceps', 'abs']],
     ['parallele-dip', 'Parallele per dip', ['triceps', 'chest'], ['shoulders']],
     ['cinghie-sospensione', 'Cinghie in sospensione', ['full_body']],
+    ['captains-chair', "Captain's chair (sedia romana per addominali)", ['abs'], ['forearms']],
   ]),
   ...defineLine('generic', 'Funzionale', 'functional', [
     ['elastici', 'Elastici di resistenza', ['full_body']],
     ['plyo-box', 'Plyo box', ['quads', 'glutes'], ['calves']],
+    ['ruota-addominali', 'Ruota per addominali (ab wheel)', ['abs']],
   ]),
 ]
