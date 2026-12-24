@@ -1,4 +1,4 @@
-import { ArrowRight, ClipboardList, Dumbbell, Sparkles, type LucideIcon } from 'lucide-react'
+import { ArrowRight, ClipboardList, Dumbbell, PencilRuler, Sparkles, type LucideIcon } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { Card } from '../components/ui/Card'
 
@@ -41,6 +41,30 @@ export function HomePage() {
         <p className="mt-3 max-w-prose text-[15px] leading-relaxed text-muted">
           Niente esercizi su macchine che non hai. Dici cosa c'è in sala, GymForge pensa al resto.
         </p>
+      </section>
+
+      <section aria-labelledby="create-title">
+        <h2 id="create-title" className="mb-3 text-xs font-medium tracking-wide text-subtle uppercase">
+          Crea una scheda
+        </h2>
+        <div className="grid grid-cols-2 gap-3">
+          <Link
+            to="/genera"
+            className="group rounded-[var(--radius-card)] border border-sage/25 bg-sage/[0.06] p-4 transition-colors hover:border-sage/50"
+          >
+            <Sparkles className="size-5 text-sage" strokeWidth={1.75} aria-hidden />
+            <span className="mt-3 block font-medium text-fg">Generatore</span>
+            <span className="mt-0.5 block text-xs leading-relaxed text-muted">Automatico o con l'AI, in pochi secondi.</span>
+          </Link>
+          <Link
+            to="/schede/nuova"
+            className="group rounded-[var(--radius-card)] border border-line/70 bg-surface p-4 transition-colors hover:border-line hover:bg-raised"
+          >
+            <PencilRuler className="size-5 text-lilac" strokeWidth={1.75} aria-hidden />
+            <span className="mt-3 block font-medium text-fg">Creazione manuale</span>
+            <span className="mt-0.5 block text-xs leading-relaxed text-muted">Scegli tu esercizi, serie e recuperi.</span>
+          </Link>
+        </div>
       </section>
 
       <section aria-label="Come funziona" className="space-y-3">

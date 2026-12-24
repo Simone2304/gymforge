@@ -1,5 +1,5 @@
 import { availableExercises, equipmentName } from './exercises.ts'
-import { dayAllowedIds, dayKinds, dayNames, exercisesForDuration, KIND_FOCUS, muscleLabel } from './plan.ts'
+import { dayAllowedIds, dayKinds, dayNames, exercisesPerDay, KIND_FOCUS, muscleLabel } from './plan.ts'
 import { cleanUserText } from './sanitize.ts'
 import { LIMITS, type ChatRequest, type GenerateRequest } from './schemas.ts'
 
@@ -68,7 +68,8 @@ export function buildGenerateMessages(req: GenerateRequest) {
   const catalog = tagged
     ? sections.map((s) => `### ESERCIZI PER I GIORNI "${s.name}" (id | nome | muscoli):\n${s.list.map(line).join('\n')}`).join('\n\n')
     : `ESERCIZI DISPONIBILI (id | nome | muscoli):\n${exercises.map(line).join('\n')}`
-  const perDay = exercisesForDuration(req.params.durationMin)
+  const perDay = exercisesPerDay(req.params)
+  const exact = req.params.exerciseCount !== undefined
   const focus =
     req.params.split === 'custom' ? `Gruppi muscolari richiesti: ${req.params.muscles.map(muscleLabel).join(', ')}.` : ''
 
@@ -82,7 +83,7 @@ Vincoli:
 - "days" contiene esattamente ${days.length} elementi, in QUESTO ordine: ${days.map((d, i) => `${i + 1}° "${d}"`).join(', ')}. Scrivi il nome in "day".
 - Contenuto di ogni giorno:
 ${days.map((d, i) => `  - ${d}: ${KIND_FOCUS[kinds[i]]}.`).join('\n')}${tagged ? `\n- Per ogni giorno scegli gli esercizi SOLO dalla sezione con il suo nome (es. "${days[0]}" → sezione "${days[0].replace(/ [AB]$/, '')}"). Il primo giorno è "${days[0]}".` : ''}
-- Ogni giorno: ${perDay} esercizi (minimo 3), nessun esercizio ripetuto nello stesso giorno; varia gli esercizi tra giorni dello stesso tipo.
+- Ogni giorno: ${exact ? `ESATTAMENTE ${perDay} esercizi (richiesta esplicita dell'utente)` : `${perDay} esercizi (minimo 3)`}, nessun esercizio ripetuto nello stesso giorno; varia gli esercizi tra giorni dello stesso tipo.
 - Ordine: prima i multiarticolari, poi i complementari, eventuale addome alla fine. Bilancia spinta e tirata.
 - "sets" intero 1-6, "reps" come "8-10" oppure "30-45 s" per gli isometrici, "rest" secondi 20-300.
 - "tips": massimo 3 consigli brevi in italiano.`
@@ -90,7 +91,7 @@ ${days.map((d, i) => `  - ${d}: ${KIND_FOCUS[kinds[i]]}.`).join('\n')}${tagged ?
   const user = `Split: ${days.join(' / ')}. Livello e obiettivo:
 - ${LEVEL_RULES[req.params.level]}
 - ${GOAL_RULES[req.params.goal]}
-Durata per seduta: ${req.params.durationMin} minuti. ${focus}
+Durata per seduta: ${req.params.durationMin} minuti${exact ? ` (indicativa: conta di più il numero di esercizi, ${perDay})` : ''}. ${focus}
 
 ${catalog}`
 

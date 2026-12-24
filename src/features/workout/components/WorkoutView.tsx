@@ -1,4 +1,5 @@
 import { Clock, Lightbulb, Repeat, Timer } from 'lucide-react'
+import { ExerciseGuideButton } from './ExerciseGuide'
 import { useState } from 'react'
 import { MUSCLE_LABELS } from '../../../data/catalog'
 import { cn } from '../../../lib/cn'
@@ -19,8 +20,11 @@ export function WorkoutView({ workout, onRest }: { workout: Workout; onRest?: (s
       <div className="mb-4">
         <h2 className="text-xl font-semibold tracking-tight text-fg">{workout.title}</h2>
         <p className="mt-1 text-sm text-muted">
-          {SPLIT_LABELS[params.split]} · {LEVEL_LABELS[params.level]} · {GOAL_LABELS[params.goal]} · {workout.gymName}
+          {params
+            ? `${SPLIT_LABELS[params.split]} · ${LEVEL_LABELS[params.level]} · ${GOAL_LABELS[params.goal]} · ${workout.gymName}`
+            : `Scheda personalizzata · ${workout.gymName}`}
         </p>
+        {workout.notes && <p className="mt-3 text-sm leading-relaxed whitespace-pre-line text-muted">{workout.notes}</p>}
       </div>
 
       {workout.days.length > 1 && (
@@ -28,7 +32,7 @@ export function WorkoutView({ workout, onRest }: { workout: Workout; onRest?: (s
           <div className="flex w-max gap-2">
             {workout.days.map((d, i) => (
               <button
-                key={d.name}
+                key={i}
                 type="button"
                 role="tab"
                 aria-selected={i === dayIdx}
@@ -86,7 +90,8 @@ export function WorkoutView({ workout, onRest }: { workout: Workout; onRest?: (s
                       {formatRest(ex.restSec)}
                     </span>
                   )}
-                  {ex.note && <span className="text-xs text-subtle">{ex.note}</span>}
+                  <ExerciseGuideButton exercise={ex} />
+                  {ex.note && <span className="w-full text-xs text-subtle">{ex.note}</span>}
                 </div>
               </div>
             </li>

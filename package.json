@@ -15,7 +15,8 @@
     "scan:secrets": "node scripts/scan-secrets.mjs",
     "test:rls": "vitest run supabase",
     "gen:edge": "node scripts/gen-edge-data.mjs",
-    "check:edge": "cd supabase/functions/ai && deno check index.ts"
+    "check:edge": "cd supabase/functions/ai && deno check index.ts",
+    "check:media": "node scripts/check-media.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.121.0",

@@ -17,10 +17,12 @@ export function workoutFromAiPlan(
   params: GeneratorParams,
   equipmentIds: readonly string[],
   gym: { id: string; name: string },
+  /** Nome scelto dall'utente; altrimenti quello predefinito */
+  title?: string,
 ): Workout | null {
   const pool = new Map(availableExercises(equipmentIds).map((e) => [e.id, e]))
   const names = dayNames(params)
-  const plan = normalizePlan(rawPlan, dayAllowedIds(params, [...pool.values()]), names.length)
+  const plan = normalizePlan(rawPlan, dayAllowedIds(params, [...pool.values()]), names.length, params.exerciseCount)
   if (!plan) return null
 
   const days: WorkoutDay[] = plan.days.map((d, i) => {
@@ -49,7 +51,7 @@ export function workoutFromAiPlan(
   const result = WorkoutSchema.safeParse({
     id: uuid(),
     createdAt: Date.now(),
-    title: `${makeTitle(params)} · AI`.slice(0, 80),
+    title: (title?.trim() || `${makeTitle(params)} · AI`).slice(0, 80),
     gymId: gym.id,
     gymName: gym.name,
     params,

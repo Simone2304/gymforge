@@ -316,3 +316,21 @@ describe('validazione per singolo esercizio', () => {
     expect(plan?.tips).toEqual(['ok'])
   })
 })
+
+describe('numero di esercizi scelto dall\'utente', () => {
+  const base = { split: 'full_body' as const, days: 1, level: 'beginner' as const, goal: 'hypertrophy' as const, durationMin: 45, muscles: [] }
+  it('il prompt chiede esattamente N esercizi', () => {
+    const { messages } = buildGenerateMessages({ mode: 'generate', params: { ...base, exerciseCount: 8 }, equipmentIds: CATALOG.map((m) => m.id).slice(0, 80) })
+    expect(messages[0].content).toMatch(/ESATTAMENTE 8 esercizi/)
+  })
+  it('fuori dai limiti → richiesta rifiutata', () => {
+    for (const exerciseCount of [2, 11, 5.5]) {
+      expect(GenerateRequestSchema.safeParse({ mode: 'generate', params: { ...base, exerciseCount }, equipmentIds: ['generic-pesi-liberi-manubri'] }).success).toBe(false)
+    }
+  })
+  it('normalizePlan non supera il numero richiesto', () => {
+    const allowed = new Set(['x:a', 'x:b', 'x:c', 'x:d', 'x:e'])
+    const plan = normalizePlan({ days: [{ exercises: [...allowed].map((id) => ({ id, sets: 3, reps: '10', rest: 60 })) }] }, allowed, 1, 3)
+    expect(plan?.days[0].exercises).toHaveLength(3)
+  })
+})

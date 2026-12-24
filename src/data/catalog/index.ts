@@ -6,10 +6,21 @@ import { lifeFitness } from './brands/lifeFitness'
 import { matrix } from './brands/matrix'
 import { panatta } from './brands/panatta'
 import { technogym } from './brands/technogym'
+import { machineMediaId, mediaImages, MEDIA_CREDIT } from '../media/media'
 import type { Machine } from './types'
 
 export * from './labels'
 export * from './types'
+
+/**
+ * Se una macchina non ha una foto propria, usa la foto indicativa del movimento
+ * dal dataset open source (vedi data/media).
+ */
+function withMedia(m: Machine): Machine {
+  if (m.imageUrl) return m
+  const id = machineMediaId(m)
+  return id ? { ...m, imageUrl: mediaImages(id)[0], imageCredit: MEDIA_CREDIT } : m
+}
 
 /** Ordine di visualizzazione: generico prima (lo hanno tutti), poi i brand. */
 export const CATALOG: readonly Machine[] = Object.freeze([
@@ -21,7 +32,7 @@ export const CATALOG: readonly Machine[] = Object.freeze([
   ...cybex,
   ...matrix,
   ...bodySolid,
-])
+].map(withMedia))
 
 export const CATALOG_BY_ID: ReadonlyMap<string, Machine> = new Map(CATALOG.map((m) => [m.id, m]))
 

@@ -1,4 +1,4 @@
-import { ArrowLeft, SearchX, Trash2 } from 'lucide-react'
+import { ArrowLeft, Pencil, SearchX, Trash2 } from 'lucide-react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { Button } from '../components/ui/Button'
 import { EmptyState } from '../components/ui/EmptyState'
@@ -29,7 +29,14 @@ export function WorkoutDetailPage() {
         Schede
       </Link>
       <WorkoutView workout={workout} onRest={timerActions.startWith} />
-      <div className="mt-8 flex justify-center">
+      <div className="mt-8 flex flex-wrap justify-center gap-2">
+        <Link
+          to={`/schede/${encodeURIComponent(workout.id)}/modifica`}
+          className="inline-flex min-h-11 items-center gap-2 rounded-full px-5 text-sm font-medium text-muted hover:bg-surface hover:text-fg"
+        >
+          <Pencil className="size-4" aria-hidden />
+          Modifica
+        </Link>
         <Button
           variant="ghost"
           onClick={() => {

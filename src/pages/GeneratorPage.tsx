@@ -1,4 +1,4 @@
-import { Bot, Check, Dumbbell, Loader2, RefreshCw, Save, Sparkles, TriangleAlert } from 'lucide-react'
+import { Bot, Check, ChevronDown, Dumbbell, Loader2, RefreshCw, Save, SlidersHorizontal, Sparkles, TriangleAlert } from 'lucide-react'
 import { useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Button } from '../components/ui/Button'
@@ -12,17 +12,20 @@ import { activeGym } from '../features/gym/gymState'
 import { useGymState } from '../features/gym/gymStore'
 import { workoutFromAiPlan } from '../features/workout/aiWorkout'
 import { WorkoutView } from '../features/workout/components/WorkoutView'
-import { generateWorkout, patternLabel, type GenerateResult } from '../features/workout/generator'
+import { generateWorkout, makeTitle, patternLabel, type GenerateResult } from '../features/workout/generator'
 import { GOAL_LABELS, LEVEL_LABELS, SPLIT_DESCRIPTIONS, SPLIT_LABELS } from '../features/workout/labels'
 import {
   DAYS_BY_SPLIT,
   DURATIONS,
+  EXERCISE_COUNT_MAX,
+  EXERCISE_COUNT_MIN,
   GOALS,
   LEVELS,
   SPLITS,
   type GeneratorParams,
   type Split,
 } from '../features/workout/schema'
+import { cleanTextInput } from '../features/workout/textInput'
 import { saveWorkout } from '../features/workout/workoutState'
 import { paramsStore, workoutsStore } from '../features/workout/workoutStore'
 import { cn } from '../lib/cn'
@@ -49,6 +52,8 @@ export function GeneratorPage() {
   const signedIn = authStore.use().status === 'signed_in'
   const [useAi, setUseAi] = useState(false)
   const [aiPending, setAiPending] = useState(false)
+  const [title, setTitle] = useState('')
+  const [advancedOpen, setAdvancedOpen] = useState(params.exerciseCount !== undefined)
   const resultRef = useRef<HTMLDivElement>(null)
 
   if (gym.equipmentIds.length === 0) {
@@ -89,7 +94,7 @@ export function GeneratorPage() {
     requestAnimationFrame(() => resultRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }))
 
   const generateLocal = () => {
-    const r = generateWorkout({ params, equipmentIds: gym.equipmentIds, gym, seed: newSeed() })
+    const r = generateWorkout({ params, equipmentIds: gym.equipmentIds, gym, seed: newSeed(), title })
     setResult(r)
     if (r.ok) paramsStore.update(() => params)
     scrollToResult()
@@ -100,7 +105,7 @@ export function GeneratorPage() {
     setResult(null)
     const res = await callAi<{ plan: unknown }>({ mode: 'generate', params, equipmentIds: gym.equipmentIds }, undefined, 130_000)
     setAiPending(false)
-    const workout = res.ok ? workoutFromAiPlan(res.data.plan, params, gym.equipmentIds, gym) : null
+    const workout = res.ok ? workoutFromAiPlan(res.data.plan, params, gym.equipmentIds, gym, title) : null
     if (workout) {
       setResult({ ok: true, workout, missing: [] })
       paramsStore.update(() => params)
@@ -121,6 +126,20 @@ export function GeneratorPage() {
       />
 
       <div className="space-y-6">
+        <div>
+          <label htmlFor="workout-title" className="mb-2 block text-xs font-medium text-muted">
+            Nome della scheda <span className="text-subtle">· facoltativo</span>
+          </label>
+          <input
+            id="workout-title"
+            value={title}
+            maxLength={80}
+            onChange={(e) => setTitle(cleanTextInput(e.target.value, 80))}
+            placeholder={useAi && signedIn ? `${makeTitle(params)} · AI` : makeTitle(params)}
+            className="h-11 w-full rounded-xl border border-line bg-surface px-3.5 text-sm text-fg outline-none placeholder:text-subtle focus:border-sage/60"
+          />
+        </div>
+
         <section aria-labelledby="split-label">
           <p id="split-label" className="mb-2 text-xs font-medium text-muted">
             Tipo di allenamento
@@ -192,6 +211,65 @@ export function GeneratorPage() {
           onChange={(durationMin) => update({ durationMin })}
           format={(d) => `${d}′`}
         />
+
+        <section className="rounded-2xl border border-line/70 bg-surface">
+          <button
+            type="button"
+            onClick={() => setAdvancedOpen((o) => !o)}
+            aria-expanded={advancedOpen}
+            aria-controls="advanced-options"
+            className="flex w-full items-center gap-3 p-3.5 text-left"
+          >
+            <SlidersHorizontal className="size-4 text-muted" aria-hidden />
+            <span className="flex-1 text-sm font-medium text-fg">Avanzate</span>
+            {params.exerciseCount !== undefined && !advancedOpen && (
+              <span className="text-xs text-sage">{params.exerciseCount} esercizi</span>
+            )}
+            <ChevronDown className={cn('size-4 text-subtle transition-transform', advancedOpen && 'rotate-180')} aria-hidden />
+          </button>
+          {advancedOpen && (
+            <div id="advanced-options" className="space-y-3 border-t border-line/70 p-3.5">
+              <label className="flex cursor-pointer items-center justify-between gap-3">
+                <span>
+                  <span className="block text-sm text-fg">Numero esatto di esercizi</span>
+                  <span className="block text-xs text-subtle">
+                    {params.exerciseCount === undefined ? 'Automatico, in base alla durata' : 'Per ogni seduta, al posto del limite di tempo'}
+                  </span>
+                </span>
+                <input
+                  type="checkbox"
+                  checked={params.exerciseCount !== undefined}
+                  onChange={(e) => update({ exerciseCount: e.target.checked ? 6 : undefined })}
+                  className="size-5 accent-[var(--color-sage)]"
+                />
+              </label>
+              {params.exerciseCount !== undefined && (
+                <div>
+                  <div className="mb-1.5 flex items-baseline justify-between">
+                    <label htmlFor="exercise-count" className="text-xs text-muted">
+                      Esercizi per seduta
+                    </label>
+                    <span className="text-lg font-semibold text-sage tabular-nums">{params.exerciseCount}</span>
+                  </div>
+                  <input
+                    id="exercise-count"
+                    type="range"
+                    min={EXERCISE_COUNT_MIN}
+                    max={EXERCISE_COUNT_MAX}
+                    step={1}
+                    value={params.exerciseCount}
+                    onChange={(e) => update({ exerciseCount: Number(e.target.value) })}
+                    className="w-full accent-[var(--color-sage)]"
+                  />
+                  <div className="flex justify-between text-[11px] text-subtle tabular-nums">
+                    <span>{EXERCISE_COUNT_MIN}</span>
+                    <span>{EXERCISE_COUNT_MAX}</span>
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
+        </section>
 
         {signedIn && (
           <label className="flex cursor-pointer items-center gap-3 rounded-2xl border border-line/70 bg-surface p-3.5">

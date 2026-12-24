@@ -25,6 +25,8 @@ export interface GenerateInput {
   seed: number
   now?: number
   id?: string
+  /** Nome scelto dall'utente; vuoto → nome predefinito dallo split */
+  title?: string
 }
 
 export type GenerateResult =
@@ -113,29 +115,37 @@ function buildDay(
   const usedToday = new Set<string>()
   const exercises: WorkoutExercise[] = []
   let minutes = 0
+  // Numero scelto dall'utente: conta quello, non il tempo
+  const target = params.exerciseCount ?? MAX_EXERCISES
+  const exact = params.exerciseCount !== undefined
 
-  for (const slot of template.slots) {
-    if (exercises.length >= MAX_EXERCISES) break
-    const ex = pickForSlot(slot, pool, usedToday, usedThisWeek, params.level, rand)
-    if (!ex) {
-      if (slot.key) missing.add(slot.patterns[0])
-      continue
+  // Primo giro: slot del template in ordine. Se serve un numero esatto e gli slot finiscono,
+  // altri giri sugli stessi schemi motori con esercizi diversi.
+  const rounds = exact ? 3 : 1
+  for (let round = 0; round < rounds && exercises.length < target; round++) {
+    for (const slot of template.slots) {
+      if (exercises.length >= target) break
+      const ex = pickForSlot(slot, pool, usedToday, usedThisWeek, params.level, rand)
+      if (!ex) {
+        if (slot.key && round === 0) missing.add(slot.patterns[0])
+        continue
+      }
+      const p = prescribe(ex, params.goal, params.level)
+      const cost = estimateMinutes(p, ex.unilateral)
+      if (!exact && minutes + cost > budget && exercises.length >= MIN_EXERCISES) break
+      minutes += cost
+      usedToday.add(ex.id)
+      usedThisWeek.set(ex.id, (usedThisWeek.get(ex.id) ?? 0) + 1)
+      exercises.push({
+        exerciseId: ex.id,
+        name: ex.name,
+        equipment: equipmentLabel(ex.equipmentIds),
+        equipmentIds: ex.equipmentIds,
+        primary: ex.primary.slice(0, 4),
+        ...p,
+        ...(ex.unilateral ? { note: 'Ripetizioni per lato' } : {}),
+      })
     }
-    const p = prescribe(ex, params.goal, params.level)
-    const cost = estimateMinutes(p, ex.unilateral)
-    if (minutes + cost > budget && exercises.length >= MIN_EXERCISES) break
-    minutes += cost
-    usedToday.add(ex.id)
-    usedThisWeek.set(ex.id, (usedThisWeek.get(ex.id) ?? 0) + 1)
-    exercises.push({
-      exerciseId: ex.id,
-      name: ex.name,
-      equipment: equipmentLabel(ex.equipmentIds),
-      equipmentIds: ex.equipmentIds,
-      primary: ex.primary.slice(0, 4),
-      ...p,
-      ...(ex.unilateral ? { note: 'Ripetizioni per lato' } : {}),
-    })
   }
 
   if (exercises.length < MIN_EXERCISES) return null
@@ -182,7 +192,7 @@ export function generateWorkout(input: GenerateInput): GenerateResult {
   const workout: Workout = {
     id: input.id ?? uuid(),
     createdAt: input.now ?? Date.now(),
-    title: makeTitle(params),
+    title: (input.title?.trim() || makeTitle(params)).slice(0, 80),
     gymId: input.gym.id,
     gymName: input.gym.name,
     params,

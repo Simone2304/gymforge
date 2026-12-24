@@ -171,7 +171,7 @@ export function createHandler(deps: HandlerDeps) {
         // Una scheda da 6 giorni può richiedere ~50 s; il limite di Supabase è 150 s
         timeoutMs: 110_000,
       })
-      const plan = normalizePlan(extractPlan(text), dayAllowed, expectedDays)
+      const plan = normalizePlan(extractPlan(text), dayAllowed, expectedDays, request.params.exerciseCount)
       if (!plan) {
         log('invalid_plan', { user: user.id })
         return fail('ai_invalid_output', rl)

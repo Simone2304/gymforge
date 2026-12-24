@@ -11,7 +11,8 @@ export function AppShell() {
   const { pathname } = useLocation()
   const timerActive = timerStore.use().status !== 'idle'
   // Il timer compare mentre si segue una scheda, e resta visibile ovunque finché sta andando
-  const showTimer = timerActive || matchPath('/schede/:id', pathname) !== null
+  const workoutMatch = matchPath('/schede/:id', pathname)
+  const showTimer = timerActive || (workoutMatch !== null && workoutMatch.params.id !== 'nuova')
 
   // Ogni cambio pagina riparte dall'alto, come in un'app nativa
   useEffect(() => {

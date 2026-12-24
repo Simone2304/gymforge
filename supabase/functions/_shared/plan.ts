@@ -45,7 +45,7 @@ export interface AiPlan {
 }
 
 export const MIN_PLAN_EXERCISES = 3
-export const MAX_PLAN_EXERCISES = 9
+export const MAX_PLAN_EXERCISES = 10
 
 /**
  * Valida e normalizza un piano: tiene solo esercizi ammessi, senza duplicati nello
@@ -59,7 +59,10 @@ export function normalizePlan(
   raw: unknown,
   allowed: ReadonlySet<string> | readonly ReadonlySet<string>[],
   expectedDays: number,
+  /** Esercizi massimi per giorno (es. il numero scelto dall'utente) */
+  maxPerDay: number = MAX_PLAN_EXERCISES,
 ): AiPlan | null {
+  const cap = Math.min(MAX_PLAN_EXERCISES, Math.max(MIN_PLAN_EXERCISES, maxPerDay))
   const parsed = AiPlanSchema.safeParse(raw)
   if (!parsed.success) return null
   const allowedFor = (i: number) => (Array.isArray(allowed) ? allowed[i] : (allowed as ReadonlySet<string>)) ?? new Set<string>()
@@ -72,7 +75,7 @@ export function normalizePlan(
       const ex = PlanExerciseSchema.safeParse(rawEx)
       if (!ex.success) continue
       const e = ex.data
-      if (!allowedIds.has(e.id) || seen.has(e.id) || exercises.length >= MAX_PLAN_EXERCISES) continue
+      if (!allowedIds.has(e.id) || seen.has(e.id) || exercises.length >= cap) continue
       seen.add(e.id)
       const note = e.note ? cleanInline(e.note, 120) : ''
       exercises.push({ id: e.id, sets: e.sets, reps: e.reps.slice(0, 12), rest: e.rest, ...(note ? { note } : {}) })
@@ -181,7 +184,11 @@ export function dayNames(p: Pick<GeneratorParams, 'split' | 'days'>): string[] {
 }
 
 /** Esercizi indicativi per seduta in base alla durata. */
-export const exercisesForDuration = (min: number) => Math.max(3, Math.min(MAX_PLAN_EXERCISES, Math.round(min / 11)))
+export const exercisesForDuration = (min: number) => Math.max(3, Math.min(9, Math.round(min / 11)))
+
+/** Esercizi per seduta: quelli scelti dall'utente (Avanzate) oppure in base alla durata. */
+export const exercisesPerDay = (p: Pick<GeneratorParams, 'durationMin' | 'exerciseCount'>) =>
+  p.exerciseCount ?? exercisesForDuration(p.durationMin)
 
 /** Tipo di giornata: decide quali schemi motori sono coerenti con il nome del giorno. */
 export type DayKind = 'full' | 'upper' | 'lower' | 'push' | 'pull' | 'custom'

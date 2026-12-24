@@ -162,6 +162,8 @@ describe('vincoli e limiti', () => {
       await expect(
         db.query(`insert into public.workouts (title, data, source) values ('x', '{}', 'hacker')`),
       ).rejects.toThrow(/check/)
+      // Le schede create a mano sono ammesse (migration manual_workouts)
+      await db.query(`insert into public.workouts (title, data, source) values ('Manuale', '{}', 'manual')`)
       await expect(
         db.query(`insert into public.workouts (title, data) values ('x', $1)`, [JSON.stringify({ big: 'x'.repeat(70_000) })]),
       ).rejects.toThrow(/check/)

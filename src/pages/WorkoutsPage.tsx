@@ -1,4 +1,4 @@
-import { ChevronRight, ClipboardList } from 'lucide-react'
+import { ChevronRight, ClipboardList, Plus } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { EmptyState } from '../components/ui/EmptyState'
 import { PageHeader } from '../components/ui/PageHeader'
@@ -12,7 +12,14 @@ export function WorkoutsPage() {
 
   return (
     <>
-      <PageHeader eyebrow="Storico" title="Le tue schede" description="Le schede che hai generato e salvato." />
+      <PageHeader eyebrow="Storico" title="Le tue schede" description="Le schede che hai generato, creato e salvato." />
+      <Link
+        to="/schede/nuova"
+        className="mb-4 flex h-11 items-center justify-center gap-2 rounded-xl border border-dashed border-line text-sm text-muted transition-colors hover:border-sage/50 hover:text-sage"
+      >
+        <Plus className="size-4" aria-hidden />
+        Crea una scheda a mano
+      </Link>
       {workouts.length === 0 ? (
         <EmptyState icon={ClipboardList} title="Ancora nessuna scheda" description="Quando ne salverai una, la ritroverai qui.">
           <Link to="/genera" className="text-sm font-medium text-sage hover:underline">
@@ -31,7 +38,7 @@ export function WorkoutsPage() {
                   <p className="truncate font-medium text-fg">{w.title}</p>
                   <p className="mt-0.5 truncate text-xs text-subtle">
                     {dateFmt.format(w.createdAt)} · {w.days.length} {w.days.length === 1 ? 'giorno' : 'giorni'} ·{' '}
-                    {LEVEL_LABELS[w.params.level]} · {w.gymName}
+                    {w.params ? LEVEL_LABELS[w.params.level] : 'Manuale'} · {w.gymName}
                   </p>
                 </div>
                 <ChevronRight className="size-4 shrink-0 text-subtle group-hover:text-sage" aria-hidden />

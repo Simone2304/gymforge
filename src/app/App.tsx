@@ -3,6 +3,7 @@ import { AppShell } from '../components/layout/AppShell'
 import { AccountPage } from '../pages/AccountPage'
 import { GeneratorPage } from '../pages/GeneratorPage'
 import { HomePage } from '../pages/HomePage'
+import { ManualBuilderPage } from '../pages/ManualBuilderPage'
 import { MyGymPage } from '../pages/MyGymPage'
 import { NotFoundPage } from '../pages/NotFoundPage'
 import { WorkoutDetailPage } from '../pages/WorkoutDetailPage'
@@ -21,7 +22,9 @@ export function App() {
           <Route path="palestra" element={<MyGymPage />} />
           <Route path="genera" element={<GeneratorPage />} />
           <Route path="schede" element={<WorkoutsPage />} />
+          <Route path="schede/nuova" element={<ManualBuilderPage />} />
           <Route path="schede/:id" element={<WorkoutDetailPage />} />
+          <Route path="schede/:id/modifica" element={<ManualBuilderPage />} />
           <Route path="account" element={<AccountPage />} />
           <Route path="*" element={<NotFoundPage />} />
         </Route>

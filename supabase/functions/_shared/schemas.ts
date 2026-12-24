@@ -10,7 +10,7 @@ export const LIMITS = {
   totalChars: 6_000,
   equipment: 400,
   chatMaxTokens: 600,
-  generateMaxTokens: 1_800,
+  generateMaxTokens: 3_200,
   replyChars: 4_000,
 } as const
 
@@ -59,6 +59,7 @@ export const GeneratorParamsSchema = z
     goal: z.enum(GOALS),
     durationMin: z.number().int().min(20).max(120),
     muscles: z.array(z.enum(MUSCLES)).max(6),
+    exerciseCount: z.number().int().min(3).max(10).optional(),
   })
   .refine((p) => DAYS_BY_SPLIT[p.split].includes(p.days), { message: 'Giorni non validi' })
   .refine((p) => p.split !== 'custom' || p.muscles.length > 0, { message: 'Muscoli mancanti' })
