@@ -1,0 +1,38 @@
+# --- Dipendenze & build ---
+node_modules/
+dist/
+dist-ssr/
+coverage/
+*.tsbuildinfo
+
+# --- Segreti: MAI committare ---
+# Qualsiasi file .env (incluso .env.local, .env.production, ...) tranne gli esempi
+.env
+.env.*
+!.env.example
+*.local
+*.pem
+*.key
+*.p12
+secrets.json
+service-account*.json
+
+# --- Supabase CLI (stato locale + segreti delle Edge Function) ---
+supabase/.temp/
+supabase/.branches/
+supabase/functions/.env
+supabase/functions/**/.env
+
+# --- Log ---
+logs/
+*.log
+npm-debug.log*
+
+# --- Editor / OS ---
+.DS_Store
+# file AppleDouble creati da macOS su dischi esterni (exFAT/FAT)
+._*
+.vscode/*
+!.vscode/extensions.json
+.idea/
+*.swp

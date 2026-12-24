@@ -1,0 +1,53 @@
+@import 'tailwindcss';
+
+/* Design token: dark morbido, accento salvia, secondario lilla. */
+@theme {
+  --font-sans: ui-sans-serif, system-ui, -apple-system, 'SF Pro Text', 'Segoe UI', Roboto, 'Helvetica Neue', sans-serif;
+
+  --color-canvas: #0e1013;
+  --color-surface: #15181c;
+  --color-raised: #1c2025;
+  --color-line: #262b31;
+
+  --color-fg: #e7e9ea;
+  --color-muted: #9aa3ab;
+  --color-subtle: #6b737b;
+
+  --color-sage: #9bd5bd;
+  --color-sage-strong: #7cc4a6;
+  --color-sage-ink: #0f2a20;
+  --color-lilac: #b8b0f0;
+
+  --radius-card: 1.25rem;
+}
+
+@layer base {
+  html {
+    background-color: var(--color-canvas);
+    color: var(--color-fg);
+    -webkit-tap-highlight-color: transparent;
+    text-rendering: optimizeLegibility;
+  }
+
+  body {
+    @apply min-h-dvh font-sans antialiased;
+  }
+
+  ::selection {
+    background-color: color-mix(in oklab, var(--color-sage) 35%, transparent);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-sage);
+    outline-offset: 2px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}

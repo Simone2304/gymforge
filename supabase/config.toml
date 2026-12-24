@@ -1,0 +1,9 @@
+# Configurazione minima per la Supabase CLI (deploy delle Edge Functions).
+# project_id viene impostato da `supabase link`.
+
+[functions.ai]
+# Il JWT viene verificato DENTRO la funzione (supabase.auth.getUser), così:
+# - funziona con le nuove chiavi publishable/secret e con le chiavi JWT asimmetriche
+# - le richieste preflight CORS (OPTIONS, senza token) ricevono la risposta corretta
+# Nessuna richiesta POST viene servita senza un token utente valido (vedi _shared/handler.ts).
+verify_jwt = false

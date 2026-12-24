@@ -1,0 +1,42 @@
+import { defineLine } from '../define'
+
+export const technogym = [
+  ...defineLine('technogym', 'Selection 900', 'selectorized', [
+    ['chest-press', 'Chest Press', ['chest'], ['triceps', 'shoulders']],
+    ['pectoral', 'Pectoral', ['chest'], ['shoulders']],
+    ['shoulder-press', 'Shoulder Press', ['shoulders'], ['triceps']],
+    ['vertical-traction', 'Vertical Traction', ['back'], ['biceps']],
+    ['low-row', 'Low Row', ['back'], ['biceps', 'shoulders']],
+    ['arm-curl', 'Arm Curl', ['biceps'], ['forearms']],
+    ['arm-extension', 'Arm Extension', ['triceps']],
+    ['leg-press', 'Leg Press', ['quads', 'glutes'], ['hamstrings']],
+    ['leg-extension', 'Leg Extension', ['quads']],
+    ['leg-curl', 'Leg Curl', ['hamstrings'], ['calves']],
+    ['abductor', 'Abductor', ['abductors'], ['glutes']],
+    ['adductor', 'Adductor', ['adductors']],
+    ['glute', 'Glute', ['glutes'], ['hamstrings']],
+    ['abdominal-crunch', 'Abdominal Crunch', ['abs']],
+    ['lower-back', 'Lower Back', ['lower_back'], ['glutes']],
+  ]),
+  ...defineLine('technogym', 'Element+', 'selectorized', [
+    ['chest-press', 'Chest Press', ['chest'], ['triceps', 'shoulders']],
+    ['shoulder-press', 'Shoulder Press', ['shoulders'], ['triceps']],
+    ['lat-machine', 'Lat Machine', ['back'], ['biceps']],
+    ['low-row', 'Low Row', ['back'], ['biceps']],
+    ['leg-press', 'Leg Press', ['quads', 'glutes'], ['hamstrings']],
+    ['leg-extension', 'Leg Extension', ['quads']],
+    ['leg-curl', 'Leg Curl', ['hamstrings']],
+  ]),
+  ...defineLine('technogym', 'Pure Strength', 'plate_loaded', [
+    ['chest-press', 'Chest Press', ['chest'], ['triceps', 'shoulders']],
+    ['incline-chest-press', 'Incline Chest Press', ['chest'], ['shoulders', 'triceps']],
+    ['shoulder-press', 'Shoulder Press', ['shoulders'], ['triceps']],
+    ['pulldown', 'Pulldown', ['back'], ['biceps']],
+    ['row', 'Row', ['back'], ['biceps', 'shoulders']],
+    ['leg-press', 'Leg Press', ['quads', 'glutes'], ['hamstrings']],
+    ['hack-squat', 'Hack Squat', ['quads', 'glutes'], ['hamstrings']],
+    ['hip-thrust', 'Hip Thrust', ['glutes'], ['hamstrings']],
+    ['calf', 'Calf', ['calves']],
+  ]),
+  ...defineLine('technogym', 'Kinesis', 'functional', [['station', 'Kinesis Station', ['full_body']]]),
+]
