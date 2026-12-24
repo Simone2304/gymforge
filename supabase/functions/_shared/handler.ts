@@ -83,7 +83,7 @@ async function readBody(req: Request, max: number): Promise<string | null> {
 export function modelErrorCode(e: ModelError | null): ErrorCode {
   if (!e) return 'ai_unavailable'
   if (e.status === 401 || e.status === 403) return 'ai_auth_failed' // chiave NVIDIA non valida o senza crediti
-  if (e.status === 404 || e.status === 422) return 'ai_model_not_found' // NVIDIA_MODEL sbagliato
+  if (e.status === 404 || e.status === 410 || e.status === 422) return 'ai_model_not_found' // NVIDIA_MODEL sbagliato o ritirato
   if (e.status === 429 || e.status === 503) return 'ai_upstream_busy'
   if (e.message === 'timeout') return 'ai_timeout'
   return 'ai_unavailable'

@@ -208,6 +208,7 @@ describe('errori del provider AI', () => {
     [401, 'ai_auth_failed', 502],
     [403, 'ai_auth_failed', 502],
     [404, 'ai_model_not_found', 502],
+    [410, 'ai_model_not_found', 502],
     [429, 'ai_upstream_busy', 503],
     [500, 'ai_unavailable', 502],
   ])('NVIDIA %i → %s, dettaglio solo nei log e senza chiave', async (status, error, httpStatus) => {

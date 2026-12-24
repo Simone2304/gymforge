@@ -26,7 +26,8 @@ export const redactSecrets = (s: string) =>
   s.replace(/nvapi-[\w-]+/g, 'nvapi-***').replace(/sk-[\w-]{8,}/g, 'sk-***').replace(/Bearer\s+[\w.-]+/gi, 'Bearer ***')
 
 export const DEFAULT_BASE_URL = 'https://integrate.api.nvidia.com/v1'
-export const DEFAULT_MODEL = 'meta/llama-3.3-70b-instruct'
+// meta/llama-3.3-70b-instruct è stato ritirato da NVIDIA il 26/08/2026 (risponde 410 Gone)
+export const DEFAULT_MODEL = 'nvidia/nemotron-3.5-lightning-30b-a3b'
 const MAX_RESPONSE_BYTES = 200_000
 
 export async function callModel(
@@ -47,6 +48,8 @@ export async function callModel(
         temperature: opts.temperature,
         top_p: 0.9,
         stream: false,
+        // Modelli "a ragionamento" su NIM: senza questo spendono tutti i token pensando e content resta vuoto
+        ...(cfg.baseUrl.includes('integrate.api.nvidia.com') ? { chat_template_kwargs: { enable_thinking: false, thinking: false } } : {}),
       }),
       signal: AbortSignal.timeout(opts.timeoutMs ?? 45_000),
     })
@@ -70,6 +73,9 @@ export async function callModel(
   } catch {
     throw new ModelError('invalid json')
   }
-  if (typeof content !== 'string' || !content.trim()) throw new ModelError('empty response')
-  return content
+  if (typeof content !== 'string') throw new ModelError('empty response')
+  // Alcuni modelli includono comunque il ragionamento nel testo
+  const answer = content.replace(/<think>[\s\S]*?(<\/think>|$)/gi, '').trim()
+  if (!answer) throw new ModelError('empty response')
+  return answer
 }

@@ -55,7 +55,7 @@ npm run check:rls-live      # deve dare 401 senza token e nessun CORS per origin
 | --- | --- | --- |
 | `NVIDIA_API_KEY` | sì (oppure `OPENROUTER_API_KEY`) | — |
 | `ALLOWED_ORIGINS` | no | `https://simone2304.github.io` è sempre ammessa; aggiungi qui altre origini (solo schema + host, senza `/gymforge/`) |
-| `NVIDIA_MODEL` (o `AI_MODEL`) | no | `meta/llama-3.3-70b-instruct` |
+| `NVIDIA_MODEL` (o `AI_MODEL`) | no | `nvidia/nemotron-3.5-lightning-30b-a3b` |
 | `NVIDIA_BASE_URL` (o `AI_BASE_URL`) | no | `https://integrate.api.nvidia.com/v1` (la funzione aggiunge `/chat/completions`) |
 | `AI_CHAT_PER_HOUR` / `AI_GENERATE_PER_HOUR` | no | 20 / 6 per utente |
 | `AI_PER_DAY` / `AI_GLOBAL_PER_HOUR` | no | 60 per utente / 300 totali |

@@ -38,7 +38,7 @@ equipment available in your gym from a visual catalog, and GymForge creates trai
 | Frontend | React 19, TypeScript, Vite, Tailwind CSS v4, React Router (hash routing), lucide-react |
 | Validation | Zod (user input, local storage, API payloads and AI output) |
 | Backend | Supabase: Auth, Postgres with Row Level Security, Edge Functions (Deno) |
-| AI | Open-source LLM (Llama 3.3 70B) through NVIDIA NIM's OpenAI-compatible API, called only from the Edge Function |
+| AI | Open model (NVIDIA Nemotron 3.5 Lightning) through NVIDIA NIM's OpenAI-compatible API, called only from the Edge Function |
 | AI rendering | `react-markdown` with raw HTML, links and images disabled |
 | Testing | Vitest; RLS policies tested against real Postgres with PGlite |
 | CI/CD | GitHub Actions → GitHub Pages |
