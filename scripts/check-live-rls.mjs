@@ -57,7 +57,7 @@ for (const t of TABLES) {
   await probe(`SELECT ${t}`, await fetch(`${url}/rest/v1/${t}?select=*&limit=1`, { headers }))
   await probe(
     `INSERT ${t}`,
-    await fetch(`${url}/rest/v1/${t}`, { method: 'POST', headers, body: JSON.stringify({ name: 'rls-probe', title: 'rls-probe', data: {} }) }),
+    await fetch(`${url}/rest/v1/${t}`, { method: 'POST', headers, body: '{}' }), // corpo vuoto: niente errori di schema, decide solo il controllo dei permessi
   )
   await probe(`DELETE ${t}`, await fetch(`${url}/rest/v1/${t}?user_id=not.is.null`, { method: 'DELETE', headers }))
 }
