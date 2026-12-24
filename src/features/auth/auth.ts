@@ -1,6 +1,8 @@
 import type { AuthError, Session } from '@supabase/supabase-js'
 import { createStore } from '../../lib/persistentStore'
-import { authRedirectUrl, getSupabase, isSupabaseConfigured } from '../../lib/supabase'
+import { z } from 'zod'
+import { authRedirectUrl, authSettingsEndpoint, getSupabase, isSupabaseConfigured } from '../../lib/supabase'
+import type { AuthRedirect } from './redirect'
 import { syncEngine } from '../sync'
 import { authErrorMessage, EmailSchema, PasswordSchema, SignInSchema, SignUpSchema } from './authSchemas'
 
@@ -41,24 +43,39 @@ function applySession(event: string, session: Session | null) {
 }
 
 /** Avvio: recupera la sessione (anche dal ?code= di un redirect PKCE) e ascolta i cambi. */
-export async function initAuth() {
+export async function initAuth(redirect: AuthRedirect) {
   const sb = await getSupabase()
   if (!sb) return
-
-  const params = new URLSearchParams(window.location.search)
-  // Non mostriamo mai il testo di error_description: è controllabile da chi crea il link
-  const redirectFailed = params.has('error') || params.has('error_description')
 
   sb.auth.onAuthStateChange((event, session) => {
     // Le chiamate a Supabase dentro questo callback vanno rimandate (raccomandazione di supabase-js)
     setTimeout(() => applySession(event, session), 0)
   })
-  await sb.auth.getSession() // attende l'eventuale scambio del codice PKCE
+  // Attende lo scambio del codice PKCE (supabase-js legge ?code= dall'URL, quindi lo ripuliamo solo dopo)
+  const { error } = await sb.auth.getSession()
 
-  if (params.has('code') || redirectFailed) {
-    window.history.replaceState(null, '', `${window.location.pathname}${window.location.hash}`)
+  if (redirect.hasCode && redirect.cleanUrl) window.history.replaceState(null, '', redirect.cleanUrl)
+  if (redirect.failed || (redirect.hasCode && error)) {
+    authStore.update((s) => ({ ...s, notice: 'Accesso non riuscito. Riprova.' }))
+    if (!window.location.hash.startsWith('#/account')) window.location.hash = '#/account'
   }
-  if (redirectFailed) authStore.update((s) => ({ ...s, notice: 'Accesso non riuscito. Riprova.' }))
+}
+
+/** Provider di login attivi sul progetto Supabase (endpoint pubblico /auth/v1/settings). */
+const AuthSettingsSchema = z.object({ external: z.object({ google: z.boolean().optional() }).partial() })
+let providersPromise: Promise<{ google: boolean }> | null = null
+
+export function loadAuthProviders(): Promise<{ google: boolean }> {
+  if (!authSettingsEndpoint) return Promise.resolve({ google: false })
+  const { url, key } = authSettingsEndpoint
+  providersPromise ??= fetch(url, { headers: { apikey: key }, signal: AbortSignal.timeout(8000) })
+    .then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))))
+    .then((j) => ({ google: AuthSettingsSchema.parse(j).external.google === true }))
+    .catch(() => {
+      providersPromise = null // errore di rete: si riprova alla prossima richiesta
+      return { google: true } // non nascondiamo il bottone per un problema temporaneo
+    })
+  return providersPromise
 }
 
 export async function signIn(email: string, password: string): Promise<ActionResult> {
@@ -83,6 +100,8 @@ export async function signUp(email: string, password: string): Promise<ActionRes
 export async function signInWithGoogle(): Promise<ActionResult> {
   const sb = await getSupabase()
   if (!sb) return fail(null)
+  // Senza questo controllo il browser finirebbe su una pagina JSON di errore di Supabase
+  if (!(await loadAuthProviders()).google) return { ok: false, error: "L'accesso con Google non è disponibile al momento." }
   const { error } = await sb.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: authRedirectUrl() } })
   return error ? fail(error) : { ok: true }
 }

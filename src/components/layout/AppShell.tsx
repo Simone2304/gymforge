@@ -1,5 +1,7 @@
 import { useEffect } from 'react'
-import { Outlet, useLocation } from 'react-router-dom'
+import { matchPath, Outlet, useLocation } from 'react-router-dom'
+import { timerStore } from '../../features/timer/timerStore'
+import { RestTimer } from '../../features/timer/RestTimer'
 import { BottomNav } from './BottomNav'
 import { CoachFab } from './CoachFab'
 import { SideNav } from './SideNav'
@@ -7,6 +9,9 @@ import { TopBar } from './TopBar'
 
 export function AppShell() {
   const { pathname } = useLocation()
+  const timerActive = timerStore.use().status !== 'idle'
+  // Il timer compare mentre si segue una scheda, e resta visibile ovunque finché sta andando
+  const showTimer = timerActive || matchPath('/schede/:id', pathname) !== null
 
   // Ogni cambio pagina riparte dall'alto, come in un'app nativa
   useEffect(() => {
@@ -22,6 +27,7 @@ export function AppShell() {
           <Outlet />
         </main>
       </div>
+      {showTimer && <RestTimer />}
       <CoachFab />
       <BottomNav />
     </div>

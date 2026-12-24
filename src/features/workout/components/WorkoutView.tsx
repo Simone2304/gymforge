@@ -8,7 +8,8 @@ import type { Workout } from '../schema'
 const formatRest = (s: number) => (s >= 60 ? `${Math.floor(s / 60)}′${s % 60 ? `${s % 60}″` : ''}` : `${s}″`)
 
 /** Visualizzazione di una scheda: solo testo renderizzato da React, nessun HTML grezzo. */
-export function WorkoutView({ workout }: { workout: Workout }) {
+/** onRest: se presente, il recupero di ogni esercizio diventa un tasto che avvia il timer */
+export function WorkoutView({ workout, onRest }: { workout: Workout; onRest?: (sec: number) => void }) {
   const [dayIdx, setDayIdx] = useState(0)
   const day = workout.days[Math.min(dayIdx, workout.days.length - 1)]
   const { params } = workout
@@ -68,11 +69,23 @@ export function WorkoutView({ workout }: { workout: Workout }) {
                       {ex.sets} × {ex.reps}
                     </span>
                   </span>
-                  <span className="flex items-center gap-1.5 text-muted">
-                    <Timer className="size-3.5" aria-hidden />
-                    <span className="sr-only">Recupero</span>
-                    {formatRest(ex.restSec)}
-                  </span>
+                  {onRest ? (
+                    <button
+                      type="button"
+                      onClick={() => onRest(ex.restSec)}
+                      aria-label={`Avvia recupero di ${formatRest(ex.restSec)}`}
+                      className="-my-1 flex items-center gap-1.5 rounded-full border border-line px-2.5 py-1 text-muted transition-colors hover:border-sage/40 hover:text-sage"
+                    >
+                      <Timer className="size-3.5" aria-hidden />
+                      {formatRest(ex.restSec)}
+                    </button>
+                  ) : (
+                    <span className="flex items-center gap-1.5 text-muted">
+                      <Timer className="size-3.5" aria-hidden />
+                      <span className="sr-only">Recupero</span>
+                      {formatRest(ex.restSec)}
+                    </span>
+                  )}
                   {ex.note && <span className="text-xs text-subtle">{ex.note}</span>}
                 </div>
               </div>

@@ -2,6 +2,7 @@ import { ArrowLeft, SearchX, Trash2 } from 'lucide-react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { Button } from '../components/ui/Button'
 import { EmptyState } from '../components/ui/EmptyState'
+import { timerActions } from '../features/timer/timerStore'
 import { WorkoutView } from '../features/workout/components/WorkoutView'
 import { syncEngine } from '../features/sync'
 import { workoutsStore } from '../features/workout/workoutStore'
@@ -27,7 +28,7 @@ export function WorkoutDetailPage() {
         <ArrowLeft className="size-4" aria-hidden />
         Schede
       </Link>
-      <WorkoutView workout={workout} />
+      <WorkoutView workout={workout} onRest={timerActions.startWith} />
       <div className="mt-8 flex justify-center">
         <Button
           variant="ghost"
