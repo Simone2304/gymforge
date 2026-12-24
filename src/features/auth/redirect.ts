@@ -1,5 +1,5 @@
 /**
- * Lettura del ritorno da un redirect di Supabase Auth (OAuth, conferma email, reset password).
+ * Lettura del ritorno da un redirect di Supabase Auth (conferma email, reset password).
  *
  * Con PKCE il codice arriva in `?code=` (prima dell'hash). Gli errori invece possono arrivare
  * sia in query sia nel fragment (`#error=...&error_description=...`): con HashRouter un fragment

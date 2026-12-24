@@ -14,10 +14,16 @@ export class ModelError extends Error {
   constructor(
     message: string,
     readonly status?: number,
+    /** Estratto della risposta del provider, SOLO per i log del server (chiavi oscurate) */
+    readonly detail?: string,
   ) {
     super(message)
   }
 }
+
+/** Oscura qualunque cosa somigli a una chiave prima di loggare. */
+export const redactSecrets = (s: string) =>
+  s.replace(/nvapi-[\w-]+/g, 'nvapi-***').replace(/sk-[\w-]{8,}/g, 'sk-***').replace(/Bearer\s+[\w.-]+/gi, 'Bearer ***')
 
 export const DEFAULT_BASE_URL = 'https://integrate.api.nvidia.com/v1'
 export const DEFAULT_MODEL = 'meta/llama-3.3-70b-instruct'
@@ -48,8 +54,13 @@ export async function callModel(
     throw new ModelError(err instanceof Error && err.name === 'TimeoutError' ? 'timeout' : 'network')
   }
   if (!res.ok) {
-    await res.body?.cancel()
-    throw new ModelError(`upstream ${res.status}`, res.status)
+    let detail = ''
+    try {
+      detail = redactSecrets((await res.text()).slice(0, 500))
+    } catch {
+      /* corpo illeggibile */
+    }
+    throw new ModelError(`upstream ${res.status}`, res.status, detail)
   }
   const text = await res.text()
   if (text.length > MAX_RESPONSE_BYTES) throw new ModelError('response too large')

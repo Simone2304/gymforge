@@ -28,11 +28,14 @@ npm run check:rls-live
 | Sign In / Providers → Email → Password | lunghezza minima 8, requisito lettere e numeri |
 | Attack Protection | CAPTCHA consigliato se apri le registrazioni al pubblico |
 
-### Google (facoltativo)
-1. Google Cloud Console → *APIs & Services → Credentials → OAuth client ID* (Web application).
-2. *Authorized redirect URI*: `https://<ref>.supabase.co/auth/v1/callback`
-3. Incolla Client ID e Client Secret in *Authentication → Providers → Google*.
-   Il Client Secret resta su Supabase: non va mai nel frontend.
+L'app usa solo **email e password** (nessun provider OAuth).
+
+### Email di conferma
+Il servizio email integrato di Supabase è pensato per i test: invia solo agli indirizzi dei membri
+del progetto e con un limite orario molto basso. Agli altri indirizzi Supabase risponde
+`email_address_not_authorized`, e l'app mostra "non possiamo inviare email a questo indirizzo".
+Per aprire le registrazioni a tutti configura un SMTP tuo in *Authentication → Emails → SMTP Settings*
+(Resend, Brevo, Postmark… hanno piani gratuiti).
 
 ## 3. Edge Function `ai` (generatore + AI Coach)
 
@@ -42,7 +45,6 @@ npx supabase link --project-ref <ref-del-progetto>
 
 # Segreti (solo lato server, mai nel frontend né in git)
 npx supabase secrets set NVIDIA_API_KEY=nvapi-...
-npx supabase secrets set ALLOWED_ORIGINS=https://<utente>.github.io
 npx supabase secrets list   # controlla che NVIDIA_API_KEY ci sia (il valore non viene mostrato)
 
 npx supabase functions deploy ai
@@ -52,9 +54,9 @@ npm run check:rls-live      # deve dare 401 senza token e nessun CORS per origin
 | Segreto | Obbligatorio | Default |
 | --- | --- | --- |
 | `NVIDIA_API_KEY` | sì (oppure `OPENROUTER_API_KEY`) | — |
-| `ALLOWED_ORIGINS` | sì in produzione | solo `localhost:5173` / `4173` |
-| `AI_MODEL` | no | `meta/llama-3.3-70b-instruct` |
-| `AI_BASE_URL` | no | NVIDIA NIM (`https://integrate.api.nvidia.com/v1`) |
+| `ALLOWED_ORIGINS` | no | `https://simone2304.github.io` è sempre ammessa; aggiungi qui altre origini (solo schema + host, senza `/gymforge/`) |
+| `NVIDIA_MODEL` (o `AI_MODEL`) | no | `meta/llama-3.3-70b-instruct` |
+| `NVIDIA_BASE_URL` (o `AI_BASE_URL`) | no | `https://integrate.api.nvidia.com/v1` (la funzione aggiunge `/chat/completions`) |
 | `AI_CHAT_PER_HOUR` / `AI_GENERATE_PER_HOUR` | no | 20 / 6 per utente |
 | `AI_PER_DAY` / `AI_GLOBAL_PER_HOUR` | no | 60 per utente / 300 totali |
 | `ALLOW_LOCALHOST` | no | `true` (metti `false` quando sei in produzione) |

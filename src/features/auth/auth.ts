@@ -1,7 +1,6 @@
 import type { AuthError, Session } from '@supabase/supabase-js'
 import { createStore } from '../../lib/persistentStore'
-import { z } from 'zod'
-import { authRedirectUrl, authSettingsEndpoint, getSupabase, isSupabaseConfigured } from '../../lib/supabase'
+import { authRedirectUrl, getSupabase, isSupabaseConfigured } from '../../lib/supabase'
 import type { AuthRedirect } from './redirect'
 import { syncEngine } from '../sync'
 import { authErrorMessage, EmailSchema, PasswordSchema, SignInSchema, SignUpSchema } from './authSchemas'
@@ -11,7 +10,7 @@ export interface AuthState {
   user: { id: string; email: string } | null
   /** L'utente è arrivato dal link "reimposta password" */
   recovery: boolean
-  /** Messaggio da mostrare dopo un redirect (es. login OAuth fallito) */
+  /** Messaggio da mostrare dopo un redirect (es. link di conferma scaduto) */
   notice: string | null
 }
 
@@ -22,8 +21,14 @@ export const authStore = createStore<AuthState>({
   notice: null,
 })
 
-export type ActionResult = { ok: true; message?: string } | { ok: false; error: string }
-const fail = (e: AuthError | { code?: string } | null): ActionResult => ({ ok: false, error: authErrorMessage(e?.code) })
+export type ActionResult = { ok: true; message?: string; needsConfirmation?: boolean } | { ok: false; error: string; code?: string }
+
+function fail(e: AuthError | null): ActionResult {
+  // Errore di rete (supabase-js: AuthRetryableFetchError / status 0)
+  const code = e && (e.name === 'AuthRetryableFetchError' || e.status === 0) ? 'network' : e?.code
+  if (e) console.warn('[GymForge] auth:', e.name, code ?? e.status)
+  return { ok: false, error: authErrorMessage(code), code }
+}
 
 function applySession(event: string, session: Session | null) {
   const user = session?.user
@@ -61,23 +66,6 @@ export async function initAuth(redirect: AuthRedirect) {
   }
 }
 
-/** Provider di login attivi sul progetto Supabase (endpoint pubblico /auth/v1/settings). */
-const AuthSettingsSchema = z.object({ external: z.object({ google: z.boolean().optional() }).partial() })
-let providersPromise: Promise<{ google: boolean }> | null = null
-
-export function loadAuthProviders(): Promise<{ google: boolean }> {
-  if (!authSettingsEndpoint) return Promise.resolve({ google: false })
-  const { url, key } = authSettingsEndpoint
-  providersPromise ??= fetch(url, { headers: { apikey: key }, signal: AbortSignal.timeout(8000) })
-    .then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))))
-    .then((j) => ({ google: AuthSettingsSchema.parse(j).external.google === true }))
-    .catch(() => {
-      providersPromise = null // errore di rete: si riprova alla prossima richiesta
-      return { google: true } // non nascondiamo il bottone per un problema temporaneo
-    })
-  return providersPromise
-}
-
 export async function signIn(email: string, password: string): Promise<ActionResult> {
   const input = SignInSchema.safeParse({ email, password })
   if (!input.success) return { ok: false, error: input.error.issues[0].message }
@@ -94,16 +82,20 @@ export async function signUp(email: string, password: string): Promise<ActionRes
   if (!sb) return fail(null)
   const { data, error } = await sb.auth.signUp({ ...input.data, options: { emailRedirectTo: authRedirectUrl() } })
   if (error) return fail(error)
-  return data.session ? { ok: true } : { ok: true, message: "Ti abbiamo inviato un'email: apri il link per confermare l'account." }
+  return data.session
+    ? { ok: true }
+    : { ok: true, needsConfirmation: true, message: "Ti abbiamo inviato un'email di conferma: apri il link e poi accedi." }
 }
 
-export async function signInWithGoogle(): Promise<ActionResult> {
+/** Reinvia l'email di conferma (stessa risposta che l'account esista o no). */
+export async function resendConfirmation(email: string): Promise<ActionResult> {
+  const parsed = EmailSchema.safeParse(email)
+  if (!parsed.success) return { ok: false, error: parsed.error.issues[0].message }
   const sb = await getSupabase()
   if (!sb) return fail(null)
-  // Senza questo controllo il browser finirebbe su una pagina JSON di errore di Supabase
-  if (!(await loadAuthProviders()).google) return { ok: false, error: "L'accesso con Google non è disponibile al momento." }
-  const { error } = await sb.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: authRedirectUrl() } })
-  return error ? fail(error) : { ok: true }
+  const { error } = await sb.auth.resend({ type: 'signup', email: parsed.data, options: { emailRedirectTo: authRedirectUrl() } })
+  if (error && (error.code?.startsWith('over_') || error.code === 'email_address_not_authorized')) return fail(error)
+  return { ok: true, message: "Se l'account è in attesa di conferma, ti abbiamo inviato di nuovo l'email." }
 }
 
 export async function sendPasswordReset(email: string): Promise<ActionResult> {

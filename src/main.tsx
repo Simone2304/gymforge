@@ -8,7 +8,7 @@ import './index.css'
 const root = document.getElementById('root')
 if (!root) throw new Error('Elemento #root mancante')
 
-// Prima del render: il router non deve mai vedere un fragment di errore OAuth come rotta
+// Prima del render: il router non deve mai vedere un fragment di errore di Supabase Auth come rotta
 const authRedirect = readAuthRedirect(window.location)
 if (authRedirect.cleanUrl && !authRedirect.hasCode) window.history.replaceState(null, '', authRedirect.cleanUrl)
 

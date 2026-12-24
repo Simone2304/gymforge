@@ -14,12 +14,7 @@ export const functionsEndpoint = configResult.ok
   ? { url: `${configResult.config.url}/functions/v1`, key: configResult.config.key }
   : null
 
-/** Endpoint pubblico con i provider di login attivi sul progetto */
-export const authSettingsEndpoint = configResult.ok
-  ? { url: `${configResult.config.url}/auth/v1/settings`, key: configResult.config.key }
-  : null
-
-/** URL di ritorno per OAuth / email: senza hash, altrimenti il ?code= di PKCE finirebbe dopo il #. */
+/** URL di ritorno per i link via email (conferma, reset): senza hash, altrimenti il ?code= di PKCE finirebbe dopo il #. */
 export const authRedirectUrl = () => `${window.location.origin}${import.meta.env.BASE_URL}`
 
 let clientPromise: Promise<SupabaseClient | null> | null = null

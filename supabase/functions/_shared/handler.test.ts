@@ -202,3 +202,53 @@ describe('generatore', () => {
     expect(await res.json()).toEqual({ error: 'ai_invalid_output' })
   })
 })
+
+describe('errori del provider AI', () => {
+  it.each([
+    [401, 'ai_auth_failed', 502],
+    [403, 'ai_auth_failed', 502],
+    [404, 'ai_model_not_found', 502],
+    [429, 'ai_upstream_busy', 503],
+    [500, 'ai_unavailable', 502],
+  ])('NVIDIA %i → %s, dettaglio solo nei log e senza chiave', async (status, error, httpStatus) => {
+    const { ModelError } = await import('./nim.ts')
+    const log = vi.fn()
+    const { handle } = setup({
+      log,
+      callModel: async () => Promise.reject(new ModelError(`upstream ${status}`, status, 'detail with nvapi-***')),
+    })
+    const res = await handle(req(chat()))
+    expect(res.status).toBe(httpStatus)
+    expect(await res.json()).toEqual({ error })
+    expect(log).toHaveBeenCalledWith('model_error', expect.objectContaining({ status, detail: 'detail with nvapi-***' }))
+  })
+
+  it('timeout → 504 ai_timeout', async () => {
+    const { ModelError } = await import('./nim.ts')
+    const { handle } = setup({ callModel: async () => Promise.reject(new ModelError('timeout')) })
+    expect(await (await handle(req(chat()))).json()).toEqual({ error: 'ai_timeout' })
+  })
+
+  it('quota non disponibile (migration mancante) → 503 server_misconfigured', async () => {
+    const { handle } = setup({ consumeQuota: async () => Promise.reject(new Error('function consume_ai_quota does not exist')) })
+    const res = await handle(req(chat()))
+    expect(res.status).toBe(503)
+    expect(await res.json()).toEqual({ error: 'server_misconfigured' })
+  })
+
+  it("l'origine di GitHub Pages è sempre ammessa, senza percorso", async () => {
+    const { parseAllowedOrigins, corsHeaders } = await import('./cors.ts')
+    const allowed = parseAllowedOrigins(undefined, false)
+    expect(corsHeaders('https://simone2304.github.io', allowed)?.['Access-Control-Allow-Headers']).toContain('content-type')
+    expect(allowed.has('https://simone2304.github.io/gymforge')).toBe(false)
+  })
+})
+
+describe('redactSecrets', () => {
+  it('oscura chiavi e token', async () => {
+    const { redactSecrets } = await import('./nim.ts')
+    expect(redactSecrets('key nvapi-AbC_123-xyz and Bearer eyJ.a.b and sk-or-v1-abcdefgh123')).toBe(
+      'key nvapi-*** and Bearer *** and sk-***',
+    )
+  })
+})

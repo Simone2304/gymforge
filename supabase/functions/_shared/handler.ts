@@ -38,6 +38,11 @@ const STATUS: Record<ErrorCode, number> = {
   daily_limit: 429,
   service_busy: 503,
   ai_not_configured: 503,
+  server_misconfigured: 503,
+  ai_auth_failed: 502,
+  ai_model_not_found: 502,
+  ai_upstream_busy: 503,
+  ai_timeout: 504,
   ai_unavailable: 502,
   ai_invalid_output: 502,
   internal: 500,
@@ -73,6 +78,15 @@ async function readBody(req: Request, max: number): Promise<string | null> {
     offset += c.byteLength
   }
   return new TextDecoder().decode(buf)
+}
+
+export function modelErrorCode(e: ModelError | null): ErrorCode {
+  if (!e) return 'ai_unavailable'
+  if (e.status === 401 || e.status === 403) return 'ai_auth_failed' // chiave NVIDIA non valida o senza crediti
+  if (e.status === 404 || e.status === 422) return 'ai_model_not_found' // NVIDIA_MODEL sbagliato
+  if (e.status === 429 || e.status === 503) return 'ai_upstream_busy'
+  if (e.message === 'timeout') return 'ai_timeout'
+  return 'ai_unavailable'
 }
 
 export function createHandler(deps: HandlerDeps) {
@@ -123,8 +137,9 @@ export function createHandler(deps: HandlerDeps) {
     try {
       remaining = await deps.consumeQuota(user.id, request.mode, deps.quotas)
     } catch (err) {
-      log('quota_error', { message: err instanceof Error ? err.message : 'unknown' })
-      return fail('internal')
+      // Di solito: migration 20261224160000_ai_rate_limit.sql non applicata
+      log('quota_error', { message: err instanceof Error ? err.message : 'unknown', hint: 'migration ai_rate_limit applicata?' })
+      return fail('server_misconfigured')
     }
     if (remaining === -1) return fail('rate_limited', { 'Retry-After': '3600' })
     if (remaining === -2) return fail('daily_limit', { 'Retry-After': '86400' })
@@ -157,9 +172,10 @@ export function createHandler(deps: HandlerDeps) {
       }
       return json({ plan }, 200, rl)
     } catch (err) {
-      // Niente dettagli verso il client; nei log nessun contenuto dell'utente né chiavi
-      log('model_error', { message: err instanceof ModelError ? err.message : 'unknown', status: (err as ModelError).status })
-      return fail('ai_unavailable', rl)
+      // Al client solo un codice; nei log il dettaglio del provider (chiavi oscurate), mai i messaggi dell'utente
+      const e = err instanceof ModelError ? err : null
+      log('model_error', { message: e?.message ?? 'unknown', status: e?.status, detail: e?.detail, model: deps.model.model })
+      return fail(modelErrorCode(e), rl)
     }
   }
 }

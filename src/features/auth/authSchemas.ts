@@ -28,6 +28,13 @@ export function authErrorMessage(code: string | undefined): string {
       return 'La nuova password deve essere diversa da quella attuale.'
     case 'signup_disabled':
       return 'Le registrazioni sono momentaneamente chiuse.'
+    case 'email_address_invalid':
+    case 'validation_failed':
+      return 'Email non valida.'
+    case 'email_address_not_authorized':
+      return 'Al momento non possiamo inviare email a questo indirizzo. Riprova più tardi.'
+    case 'network':
+      return 'Connessione assente o instabile. Riprova.'
     default:
       return 'Qualcosa è andato storto. Riprova.'
   }

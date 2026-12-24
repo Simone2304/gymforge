@@ -1,8 +1,9 @@
-import { useEffect, useState, type FormEvent } from 'react'
+import { Check, Eye, EyeOff } from 'lucide-react'
+import { useState, type FormEvent } from 'react'
 import { Button } from '../../../components/ui/Button'
 import { Card } from '../../../components/ui/Card'
 import { cn } from '../../../lib/cn'
-import { loadAuthProviders, sendPasswordReset, signIn, signInWithGoogle, signUp, type ActionResult } from '../auth'
+import { resendConfirmation, sendPasswordReset, signIn, signUp, type ActionResult } from '../auth'
 
 type Mode = 'signin' | 'signup' | 'reset'
 
@@ -15,15 +16,14 @@ export function AuthPanel() {
   const [password, setPassword] = useState('')
   const [pending, setPending] = useState(false)
   const [result, setResult] = useState<ActionResult | null>(null)
-  const [googleEnabled, setGoogleEnabled] = useState(false)
+  const [showPassword, setShowPassword] = useState(false)
 
-  useEffect(() => {
-    let alive = true
-    void loadAuthProviders().then((p) => alive && setGoogleEnabled(p.google))
-    return () => {
-      alive = false
-    }
-  }, [])
+  const rules = [
+    { ok: password.length >= 8, label: 'Almeno 8 caratteri' },
+    { ok: /[A-Za-z]/.test(password) && /\d/.test(password), label: 'Lettere e numeri' },
+  ]
+  // Dopo la registrazione o un "email non confermata" offriamo di reinviare il link
+  const canResend = (result?.ok && result.needsConfirmation) || (result && !result.ok && result.code === 'email_not_confirmed')
 
   const run = async (action: () => Promise<ActionResult>) => {
     setPending(true)
@@ -97,18 +97,41 @@ export function AuthPanel() {
         {mode !== 'reset' && (
           <div>
             <label htmlFor="auth-password" className="mb-1.5 block text-xs text-muted">
-              Password {mode === 'signup' && <span className="text-subtle">· almeno 8 caratteri, lettere e numeri</span>}
+              Password
             </label>
-            <input
-              id="auth-password"
-              type="password"
-              autoComplete={mode === 'signup' ? 'new-password' : 'current-password'}
-              maxLength={72}
-              required
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              className={inputCls}
-            />
+            <div className="relative">
+              <input
+                id="auth-password"
+                type={showPassword ? 'text' : 'password'}
+                autoComplete={mode === 'signup' ? 'new-password' : 'current-password'}
+                maxLength={72}
+                required
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                aria-describedby={mode === 'signup' ? 'password-rules' : undefined}
+                className={cn(inputCls, 'pr-11')}
+              />
+              <button
+                type="button"
+                onClick={() => setShowPassword((v) => !v)}
+                aria-label={showPassword ? 'Nascondi password' : 'Mostra password'}
+                aria-pressed={showPassword}
+                className="absolute inset-y-0 right-0 grid w-11 place-items-center text-subtle hover:text-fg"
+              >
+                {showPassword ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
+              </button>
+            </div>
+            {mode === 'signup' && (
+              <ul id="password-rules" className="mt-2 flex gap-4 text-xs">
+                {rules.map((r) => (
+                  <li key={r.label} className={cn('flex items-center gap-1', r.ok ? 'text-sage' : 'text-subtle')}>
+                    <Check className={cn('size-3.5', !r.ok && 'opacity-30')} aria-hidden />
+                    {r.label}
+                    <span className="sr-only">{r.ok ? ' (ok)' : ' (mancante)'}</span>
+                  </li>
+                ))}
+              </ul>
+            )}
           </div>
         )}
 
@@ -116,6 +139,16 @@ export function AuthPanel() {
           <p role={result.ok ? 'status' : 'alert'} className={cn('text-sm', result.ok ? 'text-sage' : 'text-lilac')}>
             {result.ok ? result.message : result.error}
           </p>
+        )}
+        {canResend && (
+          <button
+            type="button"
+            disabled={pending}
+            onClick={() => void run(() => resendConfirmation(email))}
+            className="text-sm text-sage hover:underline disabled:opacity-50"
+          >
+            Non hai ricevuto l'email? Inviala di nuovo
+          </button>
         )}
 
         <Button type="submit" className="w-full" disabled={pending}>
@@ -128,28 +161,11 @@ export function AuthPanel() {
           ← Torna all'accesso
         </button>
       ) : (
-        <>
-          {googleEnabled && (
-            <>
-              <div className="my-5 flex items-center gap-3 text-xs text-subtle">
-                <span className="h-px flex-1 bg-line" />
-                oppure
-                <span className="h-px flex-1 bg-line" />
-              </div>
-              <Button variant="soft" className="w-full" disabled={pending} onClick={() => void run(signInWithGoogle)}>
-                <svg viewBox="0 0 24 24" className="size-4" aria-hidden>
-                  <path fill="#EA4335" d="M12 10.2v3.9h5.5c-.2 1.3-1.6 3.8-5.5 3.8-3.3 0-6-2.7-6-6s2.7-6 6-6c1.9 0 3.1.8 3.8 1.5l2.6-2.5C16.8 3.4 14.6 2.4 12 2.4 6.7 2.4 2.4 6.7 2.4 12s4.3 9.6 9.6 9.6c5.5 0 9.2-3.9 9.2-9.4 0-.6-.1-1.1-.2-1.6H12z" />
-                </svg>
-                Continua con Google
-              </Button>
-            </>
-          )}
-          {mode === 'signin' && (
-            <button type="button" onClick={() => switchMode('reset')} className="mt-4 text-sm text-muted hover:text-fg">
-              Password dimenticata?
-            </button>
-          )}
-        </>
+        mode === 'signin' && (
+          <button type="button" onClick={() => switchMode('reset')} className="mt-4 text-sm text-muted hover:text-fg">
+            Password dimenticata?
+          </button>
+        )
       )}
     </Card>
   )

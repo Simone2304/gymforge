@@ -29,7 +29,7 @@ equipment available in your gym from a visual catalog, and GymForge creates trai
   - Tap any exercise's rest time to start the timer with exactly that duration.
   - When the time is up: a soft chime, a vibration on supported devices and a visual cue.
 - **Guest mode or account** — everything works without signing up, with data saved on your device.
-  Sign in with email/password (or Google) to sync gyms and plans across devices.
+  Sign in with email and password to sync gyms and plans across devices.
 
 ## Tech stack
 

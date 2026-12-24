@@ -57,12 +57,12 @@ describe('sanitizzazione', () => {
 describe('CORS', () => {
   it('ammette solo origini valide in allowlist, mai "*"', () => {
     const allowed = parseAllowedOrigins('https://utente.github.io, *, javascript:alert(1), http://evil.com,https://ok.it/', false)
-    expect([...allowed].sort()).toEqual(['https://ok.it', 'https://utente.github.io'])
+    expect([...allowed].sort()).toEqual(['https://ok.it', 'https://simone2304.github.io', 'https://utente.github.io'])
     expect(corsHeaders('https://utente.github.io', allowed)?.['Access-Control-Allow-Origin']).toBe('https://utente.github.io')
     expect(corsHeaders('https://utente.github.io.evil.com', allowed)).toBeNull()
     expect(corsHeaders(null, allowed)).toBeNull()
     expect(parseAllowedOrigins(undefined).has('http://localhost:5173')).toBe(true)
-    expect(parseAllowedOrigins(undefined, false).size).toBe(0)
+    expect([...parseAllowedOrigins(undefined, false)]).toEqual(['https://simone2304.github.io'])
   })
 })
 

@@ -3,7 +3,7 @@
 import { createClient } from '@supabase/supabase-js'
 import { parseAllowedOrigins } from '../_shared/cors.ts'
 import { createHandler, type Quotas } from '../_shared/handler.ts'
-import { callModel, DEFAULT_BASE_URL, DEFAULT_MODEL } from '../_shared/nim.ts'
+import { callModel, DEFAULT_BASE_URL, DEFAULT_MODEL, redactSecrets } from '../_shared/nim.ts'
 
 const env = (name: string) => Deno.env.get(name)?.trim() || undefined
 const int = (name: string, fallback: number) => {
@@ -17,7 +17,14 @@ const SERVICE_KEY = env('SUPABASE_SERVICE_ROLE_KEY')!
 
 // Chiave del modello: solo da segreto server-side (supabase secrets set NVIDIA_API_KEY=...)
 const apiKey = env('NVIDIA_API_KEY') ?? env('OPENROUTER_API_KEY')
-const baseUrl = env('AI_BASE_URL') ?? (env('NVIDIA_API_KEY') ? DEFAULT_BASE_URL : 'https://openrouter.ai/api/v1')
+const baseUrl = env('NVIDIA_BASE_URL') ?? env('AI_BASE_URL') ?? (env('NVIDIA_API_KEY') || !apiKey ? DEFAULT_BASE_URL : 'https://openrouter.ai/api/v1')
+const model = env('NVIDIA_MODEL') ?? env('AI_MODEL') ?? DEFAULT_MODEL
+const allowedOrigins = parseAllowedOrigins(env('ALLOWED_ORIGINS'), env('ALLOW_LOCALHOST') !== 'false')
+
+// Visibile in Dashboard → Edge Functions → ai → Logs (mai il valore della chiave)
+console.log(
+  JSON.stringify({ fn: 'ai', event: 'config', hasApiKey: Boolean(apiKey), model, baseUrl, origins: [...allowedOrigins] }),
+)
 
 const quotas: Quotas = {
   chatPerHour: int('AI_CHAT_PER_HOUR', 20),
@@ -31,12 +38,13 @@ const authClient = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, { auth: { persi
 const adminClient = createClient(SUPABASE_URL, SERVICE_KEY, { auth: { persistSession: false, autoRefreshToken: false } })
 
 const handler = createHandler({
-  allowedOrigins: parseAllowedOrigins(env('ALLOWED_ORIGINS'), env('ALLOW_LOCALHOST') !== 'false'),
-  model: apiKey ? { apiKey, baseUrl, model: env('AI_MODEL') ?? DEFAULT_MODEL } : null,
+  allowedOrigins,
+  model: apiKey ? { apiKey, baseUrl, model } : null,
   quotas,
   async verifyUser(token) {
     const { data, error } = await authClient.auth.getUser(token)
     const user = data.user
+    if (error) console.warn(JSON.stringify({ fn: 'ai', event: 'auth_rejected', reason: error.code ?? error.message }))
     if (error || !user || user.is_anonymous || user.role !== 'authenticated') return null
     return { id: user.id }
   },
@@ -52,7 +60,11 @@ const handler = createHandler({
     return data
   },
   callModel: (cfg, messages, opts) => callModel(cfg, messages, opts),
-  log: (event, data) => console.log(JSON.stringify({ fn: 'ai', event, ...data })),
+  log: (event, data) => {
+    const line = redactSecrets(JSON.stringify({ fn: 'ai', event, ...data }))
+    if (event.endsWith('_error')) console.error(line)
+    else console.log(line)
+  },
 })
 
 Deno.serve(handler)
