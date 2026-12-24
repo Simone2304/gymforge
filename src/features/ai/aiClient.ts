@@ -47,7 +47,7 @@ export function errorFromResponse(status: number, body: unknown): ClientCode {
 }
 
 /** Chiama la Edge Function "ai" con il token dell'utente. Nessuna chiave privata nel client. */
-export async function callAi<T>(body: unknown, signal?: AbortSignal): Promise<AiResult<T>> {
+export async function callAi<T>(body: unknown, signal?: AbortSignal, timeoutMs = 60_000): Promise<AiResult<T>> {
   const sb = await getSupabase()
   if (!sb || !functionsEndpoint) return fail('not_signed_in', 'Supabase non configurato')
   // getSession rinnova da solo un token scaduto
@@ -62,7 +62,7 @@ export async function callAi<T>(body: unknown, signal?: AbortSignal): Promise<Ai
       method: 'POST',
       headers: { Authorization: `Bearer ${token}`, apikey: functionsEndpoint.key, 'Content-Type': 'application/json' },
       body: JSON.stringify(body),
-      signal: signal ?? AbortSignal.timeout(60_000),
+      signal: signal ?? AbortSignal.timeout(timeoutMs),
     })
   } catch (err) {
     if (err instanceof DOMException && err.name === 'AbortError') return fail('ai_timeout', err)

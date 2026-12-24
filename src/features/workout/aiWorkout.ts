@@ -1,4 +1,4 @@
-import { dayNames, normalizePlan } from '../../../supabase/functions/_shared/plan.ts'
+import { dayAllowedIds, dayNames, normalizePlan } from '../../../supabase/functions/_shared/plan.ts'
 import { availableExercises } from '../../data/exercises'
 import { uuid } from '../../lib/id'
 import { makeTitle } from './generator'
@@ -20,7 +20,7 @@ export function workoutFromAiPlan(
 ): Workout | null {
   const pool = new Map(availableExercises(equipmentIds).map((e) => [e.id, e]))
   const names = dayNames(params)
-  const plan = normalizePlan(rawPlan, new Set(pool.keys()), names.length)
+  const plan = normalizePlan(rawPlan, dayAllowedIds(params, [...pool.values()]), names.length)
   if (!plan) return null
 
   const days: WorkoutDay[] = plan.days.map((d, i) => {

@@ -98,7 +98,7 @@ export function GeneratorPage() {
   const generateAi = async () => {
     setAiPending(true)
     setResult(null)
-    const res = await callAi<{ plan: unknown }>({ mode: 'generate', params, equipmentIds: gym.equipmentIds })
+    const res = await callAi<{ plan: unknown }>({ mode: 'generate', params, equipmentIds: gym.equipmentIds }, undefined, 130_000)
     setAiPending(false)
     const workout = res.ok ? workoutFromAiPlan(res.data.plan, params, gym.equipmentIds, gym) : null
     if (workout) {

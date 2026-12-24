@@ -1,5 +1,5 @@
 import { availableExercises, equipmentName } from './exercises.ts'
-import { dayNames, exercisesForDuration, muscleLabel } from './plan.ts'
+import { dayAllowedIds, dayKinds, dayNames, exercisesForDuration, KIND_FOCUS, muscleLabel } from './plan.ts'
 import { cleanUserText } from './sanitize.ts'
 import { LIMITS, type ChatRequest, type GenerateRequest } from './schemas.ts'
 
@@ -56,6 +56,18 @@ const LEVEL_RULES = {
 export function buildGenerateMessages(req: GenerateRequest) {
   const exercises = availableExercises(req.equipmentIds).slice(0, 180)
   const days = dayNames(req.params)
+  const kinds = dayKinds(req.params)
+  const perDayIds = dayAllowedIds(req.params, exercises)
+  const tagged = !kinds.every((k) => k === 'full')
+  // Una sezione per tipo di giornata ("Upper", "Push"…): il modello pesca solo da quella del giorno
+  const sections = [...new Set(days.map((d) => d.replace(/ [AB]$/, '')))].map((name) => {
+    const i = days.findIndex((d) => d.replace(/ [AB]$/, '') === name)
+    return { name, list: exercises.filter((e) => perDayIds[i].has(e.id)) }
+  })
+  const line = (e: (typeof exercises)[number]) => `${e.id} | ${e.name} | ${e.primary.map(muscleLabel).join(', ')}`
+  const catalog = tagged
+    ? sections.map((s) => `### ESERCIZI PER I GIORNI "${s.name}" (id | nome | muscoli):\n${s.list.map(line).join('\n')}`).join('\n\n')
+    : `ESERCIZI DISPONIBILI (id | nome | muscoli):\n${exercises.map(line).join('\n')}`
   const perDay = exercisesForDuration(req.params.durationMin)
   const focus =
     req.params.split === 'custom' ? `Gruppi muscolari richiesti: ${req.params.muscles.map(muscleLabel).join(', ')}.` : ''
@@ -63,11 +75,13 @@ export function buildGenerateMessages(req: GenerateRequest) {
   const system = `Sei il motore di programmazione di GymForge. Rispondi con UN SOLO oggetto JSON valido, senza testo prima o dopo, senza commenti.
 
 Formato:
-{"days":[{"exercises":[{"id":"<id dalla lista>","sets":3,"reps":"8-10","rest":90,"note":"facoltativa, max 12 parole"}]}],"tips":["consiglio breve"]}
+{"days":[{"day":"<nome del giorno>","exercises":[{"id":"<id dalla lista>","sets":3,"reps":"8-10","rest":90,"note":"facoltativa, max 12 parole"}]}],"tips":["consiglio breve"]}
 
 Vincoli:
-- Usa ESCLUSIVAMENTE gli id presenti in ESERCIZI DISPONIBILI, copiati esattamente. Mai inventare esercizi.
-- "days" contiene esattamente ${days.length} elementi, nell'ordine: ${days.join(', ')}.
+- Usa ESCLUSIVAMENTE gli id presenti negli elenchi di esercizi, copiati esattamente. Mai inventare esercizi.
+- "days" contiene esattamente ${days.length} elementi, in QUESTO ordine: ${days.map((d, i) => `${i + 1}° "${d}"`).join(', ')}. Scrivi il nome in "day".
+- Contenuto di ogni giorno:
+${days.map((d, i) => `  - ${d}: ${KIND_FOCUS[kinds[i]]}.`).join('\n')}${tagged ? `\n- Per ogni giorno scegli gli esercizi SOLO dalla sezione con il suo nome (es. "${days[0]}" → sezione "${days[0].replace(/ [AB]$/, '')}"). Il primo giorno è "${days[0]}".` : ''}
 - Ogni giorno: ${perDay} esercizi (minimo 3), nessun esercizio ripetuto nello stesso giorno; varia gli esercizi tra giorni dello stesso tipo.
 - Ordine: prima i multiarticolari, poi i complementari, eventuale addome alla fine. Bilancia spinta e tirata.
 - "sets" intero 1-6, "reps" come "8-10" oppure "30-45 s" per gli isometrici, "rest" secondi 20-300.
@@ -78,8 +92,7 @@ Vincoli:
 - ${GOAL_RULES[req.params.goal]}
 Durata per seduta: ${req.params.durationMin} minuti. ${focus}
 
-ESERCIZI DISPONIBILI (id | nome | muscoli):
-${exercises.map((e) => `${e.id} | ${e.name} | ${e.primary.map(muscleLabel).join(', ')}`).join('\n')}`
+${catalog}`
 
   return {
     messages: [
@@ -87,6 +100,8 @@ ${exercises.map((e) => `${e.id} | ${e.name} | ${e.primary.map(muscleLabel).join(
       { role: 'user', content: user },
     ] satisfies ChatMessage[],
     allowedIds: new Set(exercises.map((e) => e.id)),
+    /** Ammessi giorno per giorno: usati da normalizePlan */
+    dayAllowed: perDayIds,
     expectedDays: days.length,
   }
 }

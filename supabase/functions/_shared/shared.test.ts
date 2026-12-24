@@ -160,3 +160,159 @@ describe("validazione dell'output del modello", () => {
     expect(plan?.tips).toEqual(['Bevi acqua qui', 'a', 'b', 'c'])
   })
 })
+
+describe('vincoli per tipo di giornata', () => {
+  const FULL_GYM = CATALOG.map((m) => m.id)
+  const ul = { split: 'upper_lower' as const, days: 4, muscles: [] }
+
+  it('Upper senza gambe, Lower senza petto/dorso/braccia; addome ammesso ovunque', async () => {
+    const { dayAllowedIds } = await import('./plan.ts')
+    const pool = edgeAvailable(FULL_GYM)
+    const [upper, lower] = dayAllowedIds(ul, pool)
+    expect(upper.has('x:squat-bilanciere')).toBe(false)
+    expect(upper.has('x:panca-piana-bilanciere')).toBe(true)
+    expect(lower.has('x:squat-bilanciere')).toBe(true)
+    expect(lower.has('x:panca-piana-bilanciere')).toBe(false)
+    expect(lower.has('x:curl-bilanciere')).toBe(false)
+    expect(upper.has('x:plank') && lower.has('x:plank')).toBe(true)
+  })
+
+  it('Push / Pull separano spinta e tirata', async () => {
+    const { dayAllowedIds } = await import('./plan.ts')
+    const [push, pull, legs] = dayAllowedIds({ split: 'ppl', days: 3, muscles: [] }, edgeAvailable(FULL_GYM))
+    expect(push.has('x:panca-piana-bilanciere') && !push.has('x:trazioni')).toBe(true)
+    expect(pull.has('x:trazioni') && !pull.has('x:panca-piana-bilanciere')).toBe(true)
+    expect(legs.has('x:squat-bilanciere') && !legs.has('x:trazioni')).toBe(true)
+  })
+
+  it('seduta personalizzata: solo i muscoli scelti', async () => {
+    const { dayAllowedIds } = await import('./plan.ts')
+    const pool = edgeAvailable(FULL_GYM)
+    const [day] = dayAllowedIds({ split: 'custom', days: 1, muscles: ['chest'] }, pool)
+    for (const id of day) expect(pool.find((e) => e.id === id)!.primary).toContain('chest')
+  })
+
+  it('se un giorno resterebbe con meno di 3 esercizi, il vincolo si allenta', async () => {
+    const { dayAllowedIds } = await import('./plan.ts')
+    const pool = [
+      { id: 'a', patterns: ['squat'], primary: ['quads'] },
+      { id: 'b', patterns: ['hinge'], primary: ['hamstrings'] },
+      { id: 'c', patterns: ['lunge'], primary: ['quads'] },
+      { id: 'd', patterns: ['horizontal_push'], primary: ['chest'] },
+    ]
+    const [upper, lower] = dayAllowedIds({ split: 'upper_lower', days: 2, muscles: [] }, pool)
+    expect(upper.size).toBe(4) // solo 1 esercizio upper: niente vincolo
+    expect([...lower].sort()).toEqual(['a', 'b', 'c'])
+  })
+
+  it('normalizePlan scarta lo squat messo in un giorno Upper', async () => {
+    const { dayAllowedIds } = await import('./plan.ts')
+    const allowed = dayAllowedIds({ split: 'upper_lower', days: 2, muscles: [] }, edgeAvailable(FULL_GYM))
+    const ex = (id: string) => ({ id, sets: 3, reps: '8-10', rest: 90 })
+    const plan = normalizePlan(
+      {
+        days: [
+          { exercises: ['x:squat-bilanciere', 'x:panca-piana-bilanciere', 'x:trazioni', 'x:lento-avanti-manubri'].map(ex) },
+          { exercises: ['x:squat-bilanciere', 'x:stacco-rumeno-bilanciere', 'x:panca-piana-bilanciere', 'x:affondi-manubri'].map(ex) },
+        ],
+      },
+      allowed,
+      2,
+    )
+    expect(plan?.days[0].exercises.map((e) => e.id)).toEqual(['x:panca-piana-bilanciere', 'x:trazioni', 'x:lento-avanti-manubri'])
+    expect(plan?.days[1].exercises.map((e) => e.id)).toEqual(['x:squat-bilanciere', 'x:stacco-rumeno-bilanciere', 'x:affondi-manubri'])
+  })
+
+  it('il prompt indica il contenuto di ogni giorno e divide gli esercizi in sezioni', () => {
+    const { messages, dayAllowed } = buildGenerateMessages({
+      mode: 'generate',
+      params: { split: 'upper_lower', days: 4, level: 'intermediate', goal: 'hypertrophy', durationMin: 60, muscles: [] },
+      equipmentIds: FULL_GYM.slice(0, 120),
+    })
+    expect(dayAllowed).toHaveLength(4)
+    expect(messages[0].content).toMatch(/Upper A: solo parte alta/)
+    expect(messages[0].content).toMatch(/Lower B: solo gambe/)
+    const upper = messages[1].content.split('### ESERCIZI PER I GIORNI "Upper"')[1].split('###')[0]
+    const lower = messages[1].content.split('### ESERCIZI PER I GIORNI "Lower"')[1]
+    expect(upper).toContain('x:panca-piana-bilanciere')
+    expect(upper).not.toContain('x:squat-bilanciere')
+    expect(lower).toContain('x:squat-bilanciere')
+    expect(lower).not.toContain('x:panca-piana-bilanciere')
+  })
+
+  it('full body: un unico elenco senza sezioni', () => {
+    const { messages } = buildGenerateMessages({
+      mode: 'generate',
+      params: { split: 'full_body', days: 2, level: 'beginner', goal: 'hypertrophy', durationMin: 45, muscles: [] },
+      equipmentIds: FULL_GYM.slice(0, 60),
+    })
+    expect(messages[1].content).not.toMatch(/###/)
+    expect(messages[1].content).toMatch(/ESERCIZI DISPONIBILI/)
+  })
+})
+
+describe('ordine dei giorni', () => {
+  it('se il modello inverte Upper e Lower, i giorni vengono riassegnati', async () => {
+    const { dayAllowedIds } = await import('./plan.ts')
+    const allowed = dayAllowedIds({ split: 'upper_lower', days: 2, muscles: [] }, edgeAvailable(CATALOG.map((m) => m.id)))
+    const ex = (id: string) => ({ id, sets: 3, reps: '8-10', rest: 90 })
+    const lowerIds = ['x:squat-bilanciere', 'x:stacco-rumeno-bilanciere', 'x:affondi-manubri']
+    const upperIds = ['x:panca-piana-bilanciere', 'x:trazioni', 'x:lento-avanti-manubri']
+    const plan = normalizePlan({ days: [{ day: 'Lower', exercises: lowerIds.map(ex) }, { day: 'Upper', exercises: upperIds.map(ex) }] }, allowed, 2)
+    expect(plan?.days.map((d) => d.exercises.map((e) => e.id))).toEqual([upperIds, lowerIds])
+  })
+})
+
+describe('recupero da JSON rotto', () => {
+  const ex = (id: string) => `{"id":"${id}","sets":3,"reps":"8-10","rest":90,"note":""}`
+  it('chiusure in eccesso alla fine', async () => {
+    const { extractPlan } = await import('./plan.ts')
+    const text = `{"days":[{"day":"Push","exercises":[${ex('x:a')},${ex('x:b')}]}],"tips":["Bevi","Dormi"]}]}`
+    expect(extractPlan(text)).toEqual({
+      days: [{ exercises: [{ id: 'x:a', sets: 3, reps: '8-10', rest: 90, note: '' }, { id: 'x:b', sets: 3, reps: '8-10', rest: 90, note: '' }] }],
+      tips: ['Bevi', 'Dormi'],
+    })
+  })
+  it('"tips" dentro un giorno e parentesi sbagliate', async () => {
+    const { extractPlan } = await import('./plan.ts')
+    const text = `Ecco: {"days":[{"day":"Push","exercises":[${ex('x:a')}]},{"day":"Legs","exercises":[${ex('x:b')},${ex('x:c')}],"tips":["Goblet squat"]]},"tips":["Bilancia spinta`
+    const plan = extractPlan(text) as { days: { exercises: { id: string }[] }[]; tips: string[] }
+    expect(plan.days.map((d) => d.exercises.map((e) => e.id))).toEqual([['x:a'], ['x:b', 'x:c']])
+    expect(plan.tips).toEqual(['Goblet squat'])
+  })
+  it('testo senza esercizi → null', async () => {
+    const { extractPlan } = await import('./plan.ts')
+    expect(extractPlan('Certo! Ecco una scheda per te')).toBeNull()
+    expect(extractPlan('{"days":[{"exercises":[{"nome":"panca"}]}')).toBeNull()
+  })
+})
+
+describe('validazione per singolo esercizio', () => {
+  it('un campo sbagliato scarta solo quell\'esercizio; "8-10 per gamba" diventa "8-10"', () => {
+    const allowed = new Set(['x:a', 'x:b', 'x:c', 'x:d'])
+    const plan = normalizePlan(
+      {
+        days: [
+          {
+            exercises: [
+              { id: 'x:a', sets: 3, reps: '8-10 per gamba', rest: 90 },
+              { id: 'x:b', sets: 99, reps: '8', rest: 90 },
+              { id: 'x:c', sets: 3, reps: 'AMRAP', rest: 90 },
+              { id: 'x:d', sets: 4, reps: '30 - 45 s', rest: 60 },
+              { id: 'x:c', sets: 3, reps: '12', rest: 60 },
+            ],
+          },
+        ],
+        tips: ['ok', 42, 'x'.repeat(500)],
+      },
+      allowed,
+      1,
+    )
+    expect(plan?.days[0].exercises.map((e) => [e.id, e.reps])).toEqual([
+      ['x:a', '8-10'],
+      ['x:d', '30-45 s'],
+      ['x:c', '12'],
+    ])
+    expect(plan?.tips).toEqual(['ok'])
+  })
+})

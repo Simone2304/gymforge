@@ -1,6 +1,6 @@
 import { corsHeaders } from './cors.ts'
 import { ModelError, type ModelConfig } from './nim.ts'
-import { extractJson, normalizePlan } from './plan.ts'
+import { extractPlan, normalizePlan } from './plan.ts'
 import { buildChatMessages, buildGenerateMessages, INJECTION_REPLY, type ChatMessage } from './prompts.ts'
 import { cleanModelText, looksLikeInjection } from './sanitize.ts'
 import { AiRequestSchema, LIMITS, type ErrorCode } from './schemas.ts'
@@ -21,7 +21,7 @@ export interface HandlerDeps {
   callModel: (
     cfg: ModelConfig,
     messages: ChatMessage[],
-    opts: { maxTokens: number; temperature: number },
+    opts: { maxTokens: number; temperature: number; timeoutMs?: number },
   ) => Promise<string>
   model: ModelConfig | null
   quotas: Quotas
@@ -156,16 +156,22 @@ export function createHandler(deps: HandlerDeps) {
         const text = await deps.callModel(deps.model, buildChatMessages(request), {
           maxTokens: LIMITS.chatMaxTokens,
           temperature: 0.6,
+          timeoutMs: 45_000,
         })
         const reply = cleanModelText(text, LIMITS.replyChars)
         if (!reply) return fail('ai_invalid_output', rl)
         return json({ reply }, 200, rl)
       }
 
-      const { messages, allowedIds, expectedDays } = buildGenerateMessages(request)
+      const { messages, allowedIds, dayAllowed, expectedDays } = buildGenerateMessages(request)
       if (allowedIds.size < 3) return fail('invalid_request', rl)
-      const text = await deps.callModel(deps.model, messages, { maxTokens: LIMITS.generateMaxTokens, temperature: 0.4 })
-      const plan = normalizePlan(extractJson(text), allowedIds, expectedDays)
+      const text = await deps.callModel(deps.model, messages, {
+        maxTokens: LIMITS.generateMaxTokens,
+        temperature: 0.4,
+        // Una scheda da 6 giorni può richiedere ~50 s; il limite di Supabase è 150 s
+        timeoutMs: 110_000,
+      })
+      const plan = normalizePlan(extractPlan(text), dayAllowed, expectedDays)
       if (!plan) {
         log('invalid_plan', { user: user.id })
         return fail('ai_invalid_output', rl)
